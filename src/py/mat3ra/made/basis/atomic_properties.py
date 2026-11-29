@@ -27,7 +27,7 @@ class AtomicProperties(AtomicPropertiesSchema):
         values_by_name = {ProtoPropertyEnum(item["name"]): item["values"] for item in list_of_dicts}
         return cls(
             [
-                AtomicProperty(name=name, values=ArrayWithIds.from_list_of_dicts(values_by_name.get(name, [])))
+                AtomicProperty(name=name.value, values=ArrayWithIds.from_list_of_dicts(values_by_name.get(name, [])))
                 for name in ATOMIC_PROPERTY_NAMES
             ]
         )

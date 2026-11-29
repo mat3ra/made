@@ -255,7 +255,7 @@ export class Basis<S extends BasisConfig = BasisConfig> extends InMemoryEntity<B
     }
 
     /**
-     * Moves each atom with crystal |z| above 0.5 by one c vector, keeping the basis' units.
+     * Brings each atom's crystal z within [-0.5, 0.5] by whole c vectors, keeping the basis' units.
      */
     toCenteredRepresentationAlongZ() {
         const originalIsInCartesianUnits = this.isInCartesianUnits;
@@ -263,7 +263,7 @@ export class Basis<S extends BasisConfig = BasisConfig> extends InMemoryEntity<B
         this._coordinates.mapArrayInPlace(([x, y, z]) => [
             x,
             y,
-            Math.abs(z) <= 0.5 ? z : z - Math.sign(z),
+            Math.abs(z) <= 0.5 ? z : z - Math.round(z),
         ]);
         if (originalIsInCartesianUnits) this.toCartesian();
     }
