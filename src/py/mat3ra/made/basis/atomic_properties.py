@@ -4,13 +4,13 @@ from typing import Any, Dict, List
 from mat3ra.code.array_with_ids import ArrayWithIds
 from mat3ra.esse.models.properties_directory.enum_options import ProtoPropertyEnum
 from mat3ra.esse.models.properties_directory.structural.basis.atomic_properties import AtomicPropertiesSchema
-from pydantic import BaseModel, Field, model_serializer
+from mat3ra.esse.models.properties_directory.structural.basis.atomic_property import AtomicPropertySchema
+from pydantic import Field, model_serializer
 
 ATOMIC_PROPERTY_NAMES = (ProtoPropertyEnum.atomic_constraints, ProtoPropertyEnum.atomic_labels)
 
 
-class AtomicProperty(BaseModel):
-    name: ProtoPropertyEnum
+class AtomicProperty(AtomicPropertySchema):
     values: ArrayWithIds
 
 
@@ -35,7 +35,7 @@ class AtomicProperties(AtomicPropertiesSchema):
     @cached_property
     def property_map_by_name(self) -> Dict[ProtoPropertyEnum, AtomicProperty]:
         """The items of `root` by name, built once; they are the same objects as in `root`."""
-        return {item.name: item for item in self.root}
+        return {ProtoPropertyEnum(item.name): item for item in self.root}
 
     def get_by_name(self, name: ProtoPropertyEnum) -> ArrayWithIds:
         """Returns the stored property, so that changes made to it are kept."""
@@ -47,4 +47,4 @@ class AtomicProperties(AtomicPropertiesSchema):
     @model_serializer
     def to_dict(self) -> List[Dict[str, Any]]:
         """Returns the ESSE list; properties with no values are left out."""
-        return [{"name": item.name.value, "values": item.values.to_dict()} for item in self.root if item.values.values]
+        return [{"name": item.name, "values": item.values.to_dict()} for item in self.root if item.values.values]
