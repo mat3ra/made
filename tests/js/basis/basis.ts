@@ -21,6 +21,8 @@ import {
     Na4Cl4,
     Na4Cl4Cartesian,
     Na4Cl4WithTwoFixedAtoms,
+    NaCartesianAboveHalfC,
+    NaCartesianCenteredAlongZ,
     Si2Basis,
     Si2BasisWithLabelAndConstraint,
     SiBasisWithLabelAndConstraint,
@@ -264,6 +266,12 @@ describe("Basis", () => {
     it("should return standard representation", () => {
         const basis = new Material(Na4Cl4Cartesian).getBasis();
         assertDeepAlmostEqual(basis.standardRepresentation, Na4Cl4.basis);
+    });
+
+    it("should move an atom above half the c vector down by c, keeping cartesian units", () => {
+        const basis = new Material(NaCartesianAboveHalfC).getBasis();
+        basis.toCenteredRepresentationAlongZ();
+        assertDeepAlmostEqual(NaCartesianCenteredAlongZ.basis, basis.toJSON());
     });
 
     /**

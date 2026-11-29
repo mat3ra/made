@@ -255,6 +255,20 @@ export class Basis<S extends BasisConfig = BasisConfig> extends InMemoryEntity<B
     }
 
     /**
+     * Moves each atom with crystal |z| above 0.5 by one c vector, keeping the basis' units.
+     */
+    toCenteredRepresentationAlongZ() {
+        const originalIsInCartesianUnits = this.isInCartesianUnits;
+        this.toCrystal();
+        this._coordinates.mapArrayInPlace(([x, y, z]) => [
+            x,
+            y,
+            Math.abs(z) <= 0.5 ? z : z - Math.sign(z),
+        ]);
+        if (originalIsInCartesianUnits) this.toCartesian();
+    }
+
+    /**
      * Add atom with a chemical element at coordinate.
      */
     addAtom({ element = "Si", coordinate = [0.5, 0.5, 0.5] }: ElementWithCoordinate) {
