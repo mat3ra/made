@@ -1,5 +1,9 @@
 import { ArrayWithIds } from "@mat3ra/code";
-import { AtomicPropertiesSchema, ProtoPropertyEnum } from "@mat3ra/esse/dist/js/types";
+import {
+    AtomicPropertiesSchema,
+    AtomicPropertySchema,
+    ProtoPropertyEnum,
+} from "@mat3ra/esse/dist/js/types";
 
 import { AtomicConstraints } from "../constraints/constraints";
 import { Labels } from "./labels";
@@ -15,10 +19,7 @@ type AtomicPropertyValuesByName = {
     >;
 };
 
-type AtomicProperty = {
-    name: AtomicPropertiesSchema[number]["name"];
-    values: ArrayWithIds<unknown>;
-};
+type AtomicProperty = Omit<AtomicPropertySchema, "values"> & { values: ArrayWithIds<unknown> };
 
 /**
  * Per-atom properties of a basis, each keyed by atom id and stored under its proto-property name.

@@ -81,6 +81,14 @@ const Na4Cl4WithFreeAtoms: MaterialEnhancedSchema = {
 const C2H4 = C2H4_JSON as unknown as MaterialSchema;
 const C2H4Translated = C2H4Translated_JSON as unknown as MaterialSchema;
 const Na = Na_JSON as unknown as MaterialSchema;
+const NaCartesianAboveHalfC: MaterialSchema = {
+    ...Na,
+    basis: { ...Na.basis, coordinates: [{ id: 0, value: [0, 0, 3.5] }], units: "cartesian" },
+};
+const NaCartesianCenteredAlongZ: MaterialSchema = {
+    ...NaCartesianAboveHalfC,
+    basis: { ...NaCartesianAboveHalfC.basis, coordinates: [{ id: 0, value: [0, 0, -1.5] }] },
+};
 const H2HInitial = H2HInitial_JSON as unknown as MaterialSchema;
 const H2HFinal = H2HFinal_JSON as unknown as MaterialSchema;
 const H2HImage = H2HImage_JSON as unknown as MaterialSchema;
@@ -216,6 +224,8 @@ export {
     C2H4,
     C2H4Translated,
     Na,
+    NaCartesianAboveHalfC,
+    NaCartesianCenteredAlongZ,
     OSiBasis,
     Ge2Basis,
     AsGeBasis,
