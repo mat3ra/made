@@ -84,8 +84,8 @@ const Na = Na_JSON as unknown as MaterialSchema;
 const NaCartesianAlongZ: MaterialSchema = {
     ...Na,
     basis: {
-        elements: [0, 1, 2, 3].map((id) => ({ id, value: "Na" })),
-        coordinates: [3.5, -3.5, 1.0, 8.5].map((z, id) => ({ id, value: [0, 0, z] })),
+        elements: [0, 1, 2, 3, 4].map((id) => ({ id, value: "Na" })),
+        coordinates: [3.5, -3.5, 1.0, 8.5, 2.5].map((z, id) => ({ id, value: [0, 0, z] })),
         units: "cartesian",
     },
 };
@@ -93,7 +93,7 @@ const NaCartesianCenteredAlongZ: MaterialSchema = {
     ...NaCartesianAlongZ,
     basis: {
         ...NaCartesianAlongZ.basis,
-        coordinates: [-1.5, 1.5, 1.0, -1.5].map((z, id) => ({ id, value: [0, 0, z] })),
+        coordinates: [-1.5, 1.5, 1.0, -1.5, 2.5].map((z, id) => ({ id, value: [0, 0, z] })),
     },
 };
 const H2HInitial = H2HInitial_JSON as unknown as MaterialSchema;
