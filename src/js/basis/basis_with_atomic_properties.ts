@@ -136,7 +136,7 @@ export class BasisWithAtomicProperties extends Basis<BasisWithAtomicPropertiesCo
     override get arraysWithIds(): ArrayWithIds<unknown>[] {
         return [
             ...super.arraysWithIds,
-            ...this.atomicProperties.properties.map(({ values }) => values),
+            ...this.atomicProperties.properties.map(({ _values }) => _values),
         ];
     }
 }
