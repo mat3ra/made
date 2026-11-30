@@ -4,14 +4,10 @@ from typing import Any, Dict, List
 from mat3ra.code.array_with_ids import ArrayWithIds
 from mat3ra.esse.models.properties_directory.enum_options import ProtoPropertyEnum
 from mat3ra.esse.models.properties_directory.structural.basis.atomic_properties import AtomicPropertiesSchema
-from mat3ra.esse.models.properties_directory.structural.basis.atomic_property import AtomicPropertySchema
+from mat3ra.made.basis.atomic_property import AtomicProperty
 from pydantic import Field, model_serializer
 
 ATOMIC_PROPERTY_NAMES = (ProtoPropertyEnum.atomic_constraints, ProtoPropertyEnum.atomic_labels)
-
-
-class AtomicProperty(AtomicPropertySchema):
-    values: ArrayWithIds
 
 
 class AtomicProperties(AtomicPropertiesSchema):
