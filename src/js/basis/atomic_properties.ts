@@ -55,6 +55,9 @@ export class AtomicProperties {
     toJSON(): AtomicPropertiesSchema {
         return this.properties
             .filter(({ _values }) => _values.values.length)
-            .map(({ name, values }) => ({ name, values })) as AtomicPropertiesSchema;
+            .map(({ name, _values }) => ({
+                name,
+                values: _values.toJSON(),
+            })) as AtomicPropertiesSchema;
     }
 }
