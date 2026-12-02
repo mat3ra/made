@@ -21,7 +21,6 @@ from mat3ra.made.tools.build.defective_structures.zero_dimensional.point_defect.
     AtomPlacementMethodEnum,
 )
 from mat3ra.made.tools.build_components.operations.core.combinations.enums import AdatomPlacementMethodEnum
-from mat3ra.made.tools.utils import select_index_by_value
 from unit.fixtures.nanoribbon.nanoribbon import GRAPHENE_ZIGZAG_NANORIBBON
 
 from .fixtures.bulk import BULK_Si_CONVENTIONAL, BULK_Si_PRIMITIVE
@@ -119,17 +118,6 @@ def test_crystal_site_analyzer(placement_method, coordinate, expected_coordinate
             raise ValueError(f"Unknown method: {placement_method}")
 
     assert np.allclose(final_coordinate, expected_coordinate, atol=COMPARISON_PRECISION)
-
-
-@pytest.mark.parametrize(
-    "values, tolerance, keys, expected_index",
-    [
-        ([1.0, 1.0005, 2.0], 0.001, [[0.5, 0.0, 0.0], [0.25, 0.0, 0.0], [0.0, 0.0, 0.0]], 1),
-        ([1.0, 1.002, 2.0], 0.001, [[0.5, 0.0, 0.0], [0.25, 0.0, 0.0], [0.0, 0.0, 0.0]], 0),
-    ],
-)
-def test_select_index_by_value(values, tolerance, keys, expected_index):
-    assert select_index_by_value(values, tolerance, keys) == expected_index
 
 
 @pytest.mark.parametrize(

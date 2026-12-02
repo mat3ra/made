@@ -1,11 +1,11 @@
 from typing import List
 
+import numpy as np
 from mat3ra.code.constants import Tolerance
 from mat3ra.made.basis.coordinates import Coordinates
 
 from ...convert import to_pymatgen
 from ...third_party import PymatgenVoronoiInterstitialGenerator
-from ...utils import select_index_by_value
 from .crystal_site_analyzer import CrystalSiteAnalyzer
 
 
@@ -45,4 +45,5 @@ class VoronoiCrystalSiteAnalyzer(CrystalSiteAnalyzer):
         sites = [site for interstitial in interstitials for site in interstitial.equivalent_sites]
         coordinates = [Coordinates.to_standard_coordinate(site.frac_coords) for site in sites]
         distances = pymatgen_structure.lattice.get_all_distances(coordinates, [self.coordinate])[:, 0]
-        return coordinates[select_index_by_value(distances, Tolerance.lengthAngstrom, coordinates)]
+        candidates = np.flatnonzero(distances <= distances.min() + Tolerance.lengthAngstrom)
+        return coordinates[min(candidates, key=lambda index: (coordinates[index], index))]

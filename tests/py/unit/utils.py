@@ -1,8 +1,6 @@
 import copy
 import difflib
 import json
-import sys
-from enum import Enum
 from typing import Any, Dict
 
 from mat3ra.made.tools.convert import to_pymatgen
@@ -13,33 +11,6 @@ from pymatgen.analysis.structure_matcher import StructureMatcher
 from pymatgen.core.structure import Structure
 
 UPDATED_COORDINATE_TOLERANCE = 1e-6
-
-
-class OSPlatform(Enum):
-    """Platform enum for architecture-specific test handling."""
-
-    DARWIN = "darwin"
-    OTHER = "other"
-
-
-def get_current_platform() -> OSPlatform:
-    return OSPlatform.DARWIN if sys.platform == "darwin" else OSPlatform.OTHER
-
-
-def get_platform_specific_value(platform_values: Any) -> Any:
-    """
-    Get platform-specific value for the test cases that are architecture-specific.
-
-    Args:
-        platform_values: Either a dictionary mapping TestPlatform to values, or any other value
-
-    Returns:
-        Platform-specific value if input is a platform dictionary, otherwise returns input unchanged
-    """
-    if isinstance(platform_values, dict) and OSPlatform.DARWIN in platform_values:
-        current_platform = get_current_platform()
-        return platform_values[current_platform]
-    return platform_values
 
 
 ATOMS_TAGS_TO_INTERFACE_STRUCTURE_LABELS: Dict = {1: "substrate", 2: "film"}
