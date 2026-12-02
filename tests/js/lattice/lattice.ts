@@ -30,6 +30,21 @@ describe("Lattice", () => {
         assertDeepAlmostEqual(Na4Cl4.lattice, lattice.toJSON(), ["type"]);
     });
 
+    [
+        { type: "FCC", a: 3.849279, b: 3.849279, c: 3.849279, alpha: 60, beta: 60, gamma: 60 },
+        { type: "HEX", a: 2.46, b: 2.46, c: 6.7, alpha: 90, beta: 90, gamma: 120 },
+        { type: "MCL", a: 5.150512, b: 5.211634, c: 5.317301, alpha: 90, beta: 99.6745, gamma: 90 },
+    ].forEach(({ type, ...latticeParameters }) => {
+        it(`should serialize the ${type} lattice parameters it was built from`, () => {
+            const vectors = new Lattice({
+                ...Lattice.defaultConfig,
+                ...latticeParameters,
+            }).calculateVectors();
+            const { a, b, c, alpha, beta, gamma } = Lattice.fromVectorsArray(vectors).toJSON();
+            expect({ a, b, c, alpha, beta, gamma }).to.deep.equal(latticeParameters);
+        });
+    });
+
     it("should return lattice type", () => {
         const lattice = new Lattice(Silicon.lattice as LatticeSchema);
         expect(lattice.typeExtended).to.be.equal("FCC");

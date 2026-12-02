@@ -1,3 +1,4 @@
+import json
 import math
 from typing import List, Optional
 
@@ -10,13 +11,18 @@ from mat3ra.esse.models.properties_directory.structural.lattice import (
     LatticeUnitsSchema,
 )
 from mat3ra.utils.mixins import RoundNumericValuesMixin
-from pydantic import BaseModel
+from pydantic import BaseModel, model_serializer
 
 from .cell import Cell
 from .cell.conventional_cell import PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS
 from .cell.primitive_cell import PRIMITIVE_CELLS
+from .data_helper import DATA_DIR
 
 COORDINATE_TOLERANCE = 6
+with open(DATA_DIR / "constants.json") as constants_file:
+    _CONSTANTS = json.load(constants_file)
+LATTICE_LENGTHS_PRECISION = _CONSTANTS["precision"]["latticeLengths"]
+LATTICE_ANGLES_PRECISION = _CONSTANTS["precision"]["latticeAngles"]
 
 
 def cell_distances(vectors: np.ndarray) -> np.ndarray:
@@ -55,6 +61,15 @@ class Lattice(RoundNumericValuesMixin, LatticeSchemaVectorless, InMemoryEntityPy
     alpha: float = 90.0
     beta: float = alpha
     gamma: float = alpha
+
+    @model_serializer(mode="wrap")
+    def serialize_with_rounded_parameters(self, handler):
+        data = handler(self)
+        for name in ["a", "b", "c"]:
+            data[name] = self.round_array_or_number(data[name], LATTICE_LENGTHS_PRECISION)
+        for name in ["alpha", "beta", "gamma"]:
+            data[name] = self.round_array_or_number(data[name], LATTICE_ANGLES_PRECISION)
+        return data
 
     @property
     def vectors(self) -> LatticeVectors:

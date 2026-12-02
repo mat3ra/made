@@ -60,6 +60,19 @@ def test_lattice_from_vectors():
     assert lattice.vector_arrays_rounded == [[2.0, 0.0, 0.0], [0.0, 3.0, 0.0], [0.0, 0.0, 4.0]]
 
 
+LATTICE_PARAMETERS_FCC = {"a": 3.849279, "b": 3.849279, "c": 3.849279, "alpha": 60.0, "beta": 60.0, "gamma": 60.0}
+LATTICE_PARAMETERS_HEX = {"a": 2.46, "b": 2.46, "c": 6.7, "alpha": 90.0, "beta": 90.0, "gamma": 120.0}
+LATTICE_PARAMETERS_MCL = {"a": 5.150512, "b": 5.211634, "c": 5.317301, "alpha": 90.0, "beta": 99.6745, "gamma": 90.0}
+
+
+@pytest.mark.parametrize("lattice_parameters", [LATTICE_PARAMETERS_FCC, LATTICE_PARAMETERS_HEX, LATTICE_PARAMETERS_MCL])
+def test_to_dict(lattice_parameters):
+    lattice = Lattice.from_vectors_array(Lattice(**lattice_parameters).calculate_vectors())
+    assertion_utils.assert_deep_almost_equal(
+        lattice_parameters, lattice.to_dict(exclude=["units", "type"]), rtol=0, atol=0
+    )
+
+
 def test_lattice_get_scaled_by_matrix():
     original_lattice = Lattice(a=2.0, b=3.0, c=4.0)
     matrix = [[1.5, 0, 0], [0, 1.5, 0], [0, 0, 0.5]]

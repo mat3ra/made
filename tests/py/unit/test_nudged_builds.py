@@ -58,7 +58,7 @@ def init_with_nudged_oriented_unit_cell(generator, *args, steps=0, **kwargs):
 
 
 def get_stored_form(material):
-    """The material's basis in the standard representation and its lattice, as JSON at full precision."""
+    """The material's basis in the standard representation and its lattice, as stored."""
     basis = material.basis.clone()
     basis.to_standard_representation()
     return json.dumps([basis.to_dict(), material.lattice.to_dict()], sort_keys=True)
@@ -74,7 +74,7 @@ def create_interface_on_substrate(film, **parameters):
     [
         # The cut of monoclinic HfO2 (001) fell on the cell boundary: 17 layers natively, 16 in Pyodide.
         (create_slab, BULK_Hf2O_MCL, SLAB_PARAMETERS, "098e451e525dc8a933b86f6254cada5a"),
-        (create_interface_on_substrate, GRAPHENE, INTERFACE_PARAMETERS, "3b17801432025d2fb26308c4a4dd4b7f"),
+        (create_interface_on_substrate, GRAPHENE, INTERFACE_PARAMETERS, "88ec99592182674222e148e9074c8b2e"),
     ],
 )
 @pytest.mark.parametrize("steps", ULP_STEPS)

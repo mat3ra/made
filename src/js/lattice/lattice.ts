@@ -14,6 +14,7 @@ import * as lodash from "lodash";
 import { Cell } from "../cell/cell";
 import { PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS } from "../cell/conventional_cell";
 import { getPrimitiveLatticeVectorsFromConfig } from "../cell/primitive_cell";
+import { PRECISION_MAP } from "../constants/molecule";
 import { LATTICE_TYPE_CONFIGS } from "./lattice_types";
 import { UnitCell, UnitCellProps } from "./unit_cell";
 
@@ -376,6 +377,12 @@ export class Lattice extends InMemoryEntity<LatticeEntitySchema> implements Latt
     toJSON(exclude: (keyof LatticeSchema)[] = []): LatticeSchema {
         return {
             ...super.toJSON(exclude),
+            a: Utils.math.roundCustom(this.a, PRECISION_MAP.latticeLengths),
+            b: Utils.math.roundCustom(this.b, PRECISION_MAP.latticeLengths),
+            c: Utils.math.roundCustom(this.c, PRECISION_MAP.latticeLengths),
+            alpha: Utils.math.roundCustom(this.alpha, PRECISION_MAP.latticeAngles),
+            beta: Utils.math.roundCustom(this.beta, PRECISION_MAP.latticeAngles),
+            gamma: Utils.math.roundCustom(this.gamma, PRECISION_MAP.latticeAngles),
             vectors: this.vectors.toJSON(),
         };
     }

@@ -22,8 +22,6 @@ from ..third_party import (
     PymatgenStructure,
 )
 from .utils import (
-    LATTICE_ANGLES_PRECISION,
-    LATTICE_LENGTHS_PRECISION,
     UNLABELED_ATOM_LABEL,
     calculate_padded_cell_simple_cubic,
     extract_constraints_from_ase_atoms,
@@ -87,12 +85,12 @@ def from_pymatgen(structure: Union[PymatgenStructure, PymatgenInterface]) -> Dic
     }
 
     lattice = {
-        "a": __round__(structure.lattice.a, LATTICE_LENGTHS_PRECISION),
-        "b": __round__(structure.lattice.b, LATTICE_LENGTHS_PRECISION),
-        "c": __round__(structure.lattice.c, LATTICE_LENGTHS_PRECISION),
-        "alpha": __round__(structure.lattice.alpha, LATTICE_ANGLES_PRECISION),
-        "beta": __round__(structure.lattice.beta, LATTICE_ANGLES_PRECISION),
-        "gamma": __round__(structure.lattice.gamma, LATTICE_ANGLES_PRECISION),
+        "a": structure.lattice.a,
+        "b": structure.lattice.b,
+        "c": structure.lattice.c,
+        "alpha": structure.lattice.alpha,
+        "beta": structure.lattice.beta,
+        "gamma": structure.lattice.gamma,
         "units": {"length": "angstrom", "angle": "degree"},
         "type": "TRI",
         "vectors": {

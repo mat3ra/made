@@ -110,12 +110,12 @@ def test_to_pymatgen(
 @pytest.mark.parametrize("structure", [PYMATGEN_STRUCTURE, PYMATGEN_STRUCTURE_WITH_CIF_LABELS])
 def test_from_pymatgen(structure):
     material_data = from_pymatgen(structure)
-    assert material_data["lattice"]["a"] == 3.84
-    assert material_data["lattice"]["alpha"] == 120
+    converted_material = Material.create(material_data)
+    assert converted_material.lattice.a == 3.84
+    assert converted_material.lattice.alpha == 120
     assert material_data["basis"]["elements"] == [{"id": 0, "value": "Si"}, {"id": 1, "value": "Si"}]
     assert Basis(**material_data["basis"]).labels.to_dict() == []
 
-    converted_material = Material.create(material_data)
     default_material = Material.create_default()
     assertion_utils.assert_deep_almost_equal(converted_material, default_material)
 
@@ -129,7 +129,7 @@ def test_from_pymatgen(structure):
     ],
 )
 def test_from_pymatgen_lattice_parameters(material_config, expected_lattice_parameters):
-    lattice = from_pymatgen(to_pymatgen(Material.create(material_config)))["lattice"]
+    lattice = Material.create(from_pymatgen(to_pymatgen(Material.create(material_config)))).lattice.to_dict()
     assert [lattice[name] for name in ["a", "b", "c", "alpha", "beta", "gamma"]] == expected_lattice_parameters
 
 
@@ -140,9 +140,9 @@ def test_to_poscar():
 
 
 def test_from_poscar():
-    material_data = from_poscar(POSCAR_CONTENT)
-    assert material_data["lattice"]["a"] == 3.867
-    assert material_data["lattice"]["alpha"] == 60
+    lattice = Material.create(from_poscar(POSCAR_CONTENT)).lattice
+    assert lattice.a == 3.867
+    assert lattice.alpha == 60
 
 
 @pytest.mark.parametrize(
@@ -201,7 +201,7 @@ def test_from_ase(
     if expected_lattice_a is not None:
         assertion_utils.assert_almost_equal_numbers(material_data["lattice"]["a"], expected_lattice_a, atol=1e-4)
     if expected_lattice_alpha is not None:
-        assert material_data["lattice"]["alpha"] == expected_lattice_alpha
+        assert Material.create(material_data).lattice.alpha == expected_lattice_alpha
     assert Basis(**material_data["basis"]).labels.to_dict() == expected_labels
     assert material_data["isNonPeriodic"] == expected_is_non_periodic
     if expected_lattice_type is not None:

@@ -37,7 +37,8 @@ def test_flip_detection_between_materials(original_material_config, another_mate
     [
         (
             GALLIUM_ARSENIDE_DIAMOND_INTERFACE,
-            True,
+            # The flag follows spglib's choice among equivalent orientations, which a 1e-6 change in c flips.
+            None,
             GALLIUM_ARSENIDE_DIAMOND_INTERFACE_PRIMITIVE,
             False,
         ),
