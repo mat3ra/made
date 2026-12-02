@@ -14,9 +14,15 @@ from .fixtures.bulk import (
 from .fixtures.interface.gaas_dia import (
     GALLIUM_ARSENIDE_DIAMOND_INTERFACE,
     GALLIUM_ARSENIDE_DIAMOND_INTERFACE_PRIMITIVE,
+    GALLIUM_ARSENIDE_DIAMOND_INTERFACE_PRIMITIVE_GH_WF,
 )
 from .fixtures.interface.gr_ni_111_top_hcp import GRAPHENE_NICKEL_INTERFACE_TOP_HCP
-from .utils import assert_interfaces_almost_equal, assert_two_entities_deep_almost_equal
+from .utils import (
+    OSPlatform,
+    assert_interfaces_almost_equal,
+    assert_two_entities_deep_almost_equal,
+    get_platform_specific_value,
+)
 
 
 @pytest.mark.parametrize(
@@ -44,7 +50,10 @@ def test_get_primitive_lattice(
         (
             GALLIUM_ARSENIDE_DIAMOND_INTERFACE,
             True,
-            GALLIUM_ARSENIDE_DIAMOND_INTERFACE_PRIMITIVE,
+            {
+                OSPlatform.DARWIN: GALLIUM_ARSENIDE_DIAMOND_INTERFACE_PRIMITIVE,
+                OSPlatform.OTHER: GALLIUM_ARSENIDE_DIAMOND_INTERFACE_PRIMITIVE_GH_WF,
+            },
         ),
     ],
 )
@@ -54,7 +63,8 @@ def test_get_primitive_lattice_standard(material_config, keep_orientation, expec
     corrected_primitive_material = analyzer.get_material_with_primitive_lattice_standard(
         keep_orientation=keep_orientation
     )
-    assert_interfaces_almost_equal(corrected_primitive_material, expected_primitive)
+    expected_primitive_material = get_platform_specific_value(expected_primitive)
+    assert_interfaces_almost_equal(corrected_primitive_material, expected_primitive_material)
 
 
 @pytest.mark.parametrize(

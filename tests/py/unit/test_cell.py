@@ -90,14 +90,14 @@ def test_volume():
     assert cell.volume == VECTORS_VOLUME
 
 
-def test_volume_rounded(monkeypatch):
+def test_volume_rounded():
     class_reference = Cell
-    monkeypatch.setattr(Cell, "__round_precision__", 4)
+    class_reference.__round_precision__ = 4
     cell = class_reference.from_vectors_array(vectors=VECTORS_EQUAL_UP_TO_PRECISION_4)
     assert cell.volume == VECTORS_EQUAL_UP_TO_PRECISION_4_VOLUME
     assert cell.volume_rounded == VECTORS_EQUAL_UP_TO_PRECISION_4_VOLUME_ROUNDED_TO_PRECISION_4
 
-    monkeypatch.setattr(Cell, "__round_precision__", 5)
+    class_reference.__round_precision__ = 5
     cell = class_reference.from_vectors_array(vectors=VECTORS_EQUAL_UP_TO_PRECISION_4)
     assert cell.volume == VECTORS_EQUAL_UP_TO_PRECISION_4_VOLUME
     assert cell.volume_rounded != VECTORS_EQUAL_UP_TO_PRECISION_4_VOLUME_ROUNDED_TO_PRECISION_4

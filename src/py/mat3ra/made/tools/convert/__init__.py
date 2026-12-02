@@ -46,21 +46,23 @@ def to_pymatgen(material_or_material_data: Union[Material, Dict[str, Any]]) -> P
     material = Material.create_from_config_or_class_instance(material_or_material_data)
     lattice = PymatgenLattice(material.lattice.vector_arrays_rounded)
 
-    basis = material.basis.clone()
-    basis.to_standard_representation()
+    basis = material.basis
     elements = basis.elements.values
     coordinates = basis.coordinates.values
     labels = []
     if basis.labels.values:
         labels_in_atom_order = basis.labels.to_padded_array_of_values(basis.elements.ids, UNLABELED_ATOM_LABEL)
         labels = [str(label) for label in labels_in_atom_order]
+    coords_are_cartesian = basis.is_in_cartesian_units
 
     if "labels" in inspect.signature(PymatgenStructure.__init__).parameters:
-        structure = PymatgenStructure(lattice, elements, coordinates, labels=labels)
+        structure = PymatgenStructure(
+            lattice, elements, coordinates, coords_are_cartesian=coords_are_cartesian, labels=labels
+        )
     else:
         # Passing labels does not work for pymatgen `2023.6.23` supporting py3.8
         print(f"labels: {labels}. Not passing labels to pymatgen.")
-        structure = PymatgenStructure(lattice, elements, coordinates)
+        structure = PymatgenStructure(lattice, elements, coordinates, coords_are_cartesian=coords_are_cartesian)
 
     return structure
 
@@ -190,7 +192,7 @@ def to_ase(material_or_material_data: Union[Material, Dict[str, Any]]) -> ASEAto
         material_config = material_or_material_data.to_dict()
     else:
         material_config = material_or_material_data
-    structure = to_pymatgen(material_or_material_data)
+    structure = to_pymatgen(material_config)
     atoms = PymatgenAseAtomsAdaptor.get_atoms(structure)
 
     basis = Basis(**material_config["basis"])

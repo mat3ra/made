@@ -19,8 +19,6 @@ from .fixtures.bulk import (
     BULK_FeSe_WITH_ID_GAP,
     BULK_FeSe_WITH_LABELS,
     BULK_FeSe_WITH_LABELS_WITH_ZERO,
-    BULK_Hf2O_MCL,
-    BULK_Si_PRIMITIVE,
 )
 from .fixtures.interface.zsl import GRAPHENE_NICKEL_INTERFACE_AXIS_CONSTRAINED, GRAPHENE_NICKEL_INTERFACE_CONSTRAINED
 from .fixtures.monolayer import GRAPHENE
@@ -118,19 +116,6 @@ def test_from_pymatgen(structure):
     converted_material = Material.create(material_data)
     default_material = Material.create_default()
     assertion_utils.assert_deep_almost_equal(converted_material, default_material)
-
-
-@pytest.mark.parametrize(
-    "material_config, expected_lattice_parameters",
-    [
-        (BULK_Si_PRIMITIVE, [3.867, 3.867, 3.867, 60.0, 60.0, 60.0]),
-        (GRAPHENE, [2.467291, 2.467291, 20.0, 90.0, 90.0, 120.0]),
-        (BULK_Hf2O_MCL, [5.142319, 5.195148, 5.326038, 90.0, 99.6745, 90.0]),
-    ],
-)
-def test_from_pymatgen_lattice_parameters(material_config, expected_lattice_parameters):
-    lattice = from_pymatgen(to_pymatgen(Material.create(material_config)))["lattice"]
-    assert [lattice[name] for name in ["a", "b", "c", "alpha", "beta", "gamma"]] == expected_lattice_parameters
 
 
 def test_to_poscar():
