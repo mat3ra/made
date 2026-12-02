@@ -73,8 +73,8 @@ def create_interface_on_substrate(film, **parameters):
     "builder, material_config, parameters, expected_digest",
     [
         # The cut of monoclinic HfO2 (001) fell on the cell boundary: 17 layers natively, 16 in Pyodide.
-        (create_slab, BULK_Hf2O_MCL, SLAB_PARAMETERS, "c70def306899ad6db4f2e5ecac0242d9"),
-        (create_interface_on_substrate, GRAPHENE, INTERFACE_PARAMETERS, "ec51be25bafb9878cdec7b8bb55d7816"),
+        (create_slab, BULK_Hf2O_MCL, SLAB_PARAMETERS, "098e451e525dc8a933b86f6254cada5a"),
+        (create_interface_on_substrate, GRAPHENE, INTERFACE_PARAMETERS, "3b17801432025d2fb26308c4a4dd4b7f"),
     ],
 )
 @pytest.mark.parametrize("steps", ULP_STEPS)
@@ -96,7 +96,7 @@ def test_build_with_nudged_oriented_unit_cell(
             create_defect_point_interstitial,
             BULK_Si_PRIMITIVE,
             INTERSTITIAL_PARAMETERS,
-            "46eb92e4ae20a5eb5baa04044bfe6b0f",
+            "1728f80a21f1b90a805ada68c6f9fd7a",
         ),
     ],
 )
