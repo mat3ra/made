@@ -375,7 +375,7 @@ export class Lattice extends InMemoryEntity<LatticeEntitySchema> implements Latt
     }
 
     toJSON(exclude: (keyof LatticeSchema)[] = []): LatticeSchema {
-        return {
+        const json = {
             ...super.toJSON(exclude),
             a: Utils.math.roundCustom(this.a, PRECISION_MAP.latticeLengths),
             b: Utils.math.roundCustom(this.b, PRECISION_MAP.latticeLengths),
@@ -383,7 +383,7 @@ export class Lattice extends InMemoryEntity<LatticeEntitySchema> implements Latt
             alpha: Utils.math.roundCustom(this.alpha, PRECISION_MAP.latticeAngles),
             beta: Utils.math.roundCustom(this.beta, PRECISION_MAP.latticeAngles),
             gamma: Utils.math.roundCustom(this.gamma, PRECISION_MAP.latticeAngles),
-            vectors: this.vectors.toJSON(),
         };
+        return { ...json, vectors: new Lattice(json).vectors.toJSON() };
     }
 }
