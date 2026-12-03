@@ -115,6 +115,21 @@ describe("Basis", () => {
         expect(basis.coordinates).to.be.deep.almost.equal(AsGeBasis.coordinates);
     });
 
+    it("should store crystal coordinates wrapped into [0, 1)", () => {
+        const basis = new Basis({
+            ...Si2Basis,
+            coordinates: [
+                { id: 0, value: [0.25, 0.25, 0.25] },
+                { id: 1, value: [0, 0, 0.9999999999999999] },
+            ],
+            units: "crystal",
+        });
+        expect(basis.toJSON().coordinates).to.be.deep.equal([
+            { id: 0, value: [0.25, 0.25, 0.25] },
+            { id: 1, value: [0, 0, 0] },
+        ]);
+    });
+
     it("should return coordinate by id", () => {
         const basis = new Basis(Na4Cl4.basis);
         expect(basis.getCoordinateValueById(3)).to.be.deep.equal([0.5, 0.5, 0]);

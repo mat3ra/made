@@ -155,7 +155,9 @@ export class Basis<S extends BasisConfig = BasisConfig> extends InMemoryEntity<B
         return {
             ...super.toJSON(exclude),
             elements: this.elements,
-            coordinates: this.coordinates,
+            coordinates: this.isInCartesianUnits
+                ? this.coordinates
+                : this.coordinates.map(({ id, value }) => ({ id, value: this.toStandardCoordinate(value) })),
             units: this.units,
         } as BasisEntitySchema<S>;
     }
@@ -236,13 +238,15 @@ export class Basis<S extends BasisConfig = BasisConfig> extends InMemoryEntity<B
         throw new Error(`Coordinate with index ${id} not found`);
     }
 
-    toStandardRepresentation() {
-        this.toCrystal();
+    toStandardCoordinate(point: Coordinate3DSchema): Coordinate3DSchema {
         const { precision, roundingMethod } = this._coordinates.roundingOptions;
         const round = (x: number) => math.roundCustom(x, precision, roundingMethod);
-        this._coordinates.mapArrayInPlace(
-            (point) => point.map((x) => round(Utils.math.mod(round(x), 0))) as Coordinate3DSchema,
-        );
+        return point.map((x) => round(Utils.math.mod(round(x), 0))) as Coordinate3DSchema;
+    }
+
+    toStandardRepresentation() {
+        this.toCrystal();
+        this._coordinates.mapArrayInPlace((point) => this.toStandardCoordinate(point));
     }
 
     /** A representation where all coordinates are within 0 and 1 in crystal units */

@@ -14,7 +14,7 @@ from mat3ra.made.basis.atomic_properties import AtomicProperties
 from mat3ra.made.basis.coordinates import Coordinates
 from mat3ra.made.cell import Cell
 from mat3ra.utils.rounding import round_custom
-from pydantic import Field
+from pydantic import Field, field_serializer
 from scipy.spatial import cKDTree
 
 
@@ -60,6 +60,13 @@ class Basis(BasisWithAtomicPropertiesSchema, InMemoryEntityPydantic):
     def __init__(self, *args: Any, **kwargs: Any):
         kwargs = self.__convert_kwargs__(**kwargs)
         super().__init__(*args, **kwargs)
+
+    @field_serializer("coordinates")
+    def serialize_coordinates(self, coordinates: Coordinates) -> List[Dict[str, Any]]:
+        if self.is_in_cartesian_units:
+            return coordinates.to_dict()
+        standard_coordinates = map(Coordinates.to_standard_coordinate, coordinates.values)
+        return [{"id": id, "value": value} for id, value in zip(coordinates.ids, standard_coordinates)]
 
     @property
     def coordinates_as_kdtree(self):

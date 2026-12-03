@@ -37,6 +37,12 @@ PYMATGEN_STRUCTURE = Structure(PYMATGEN_LATTICE, ["Si", "Si"], [[0, 0, 0], [0.75
 PYMATGEN_STRUCTURE_WITH_CIF_LABELS = Structure(
     PYMATGEN_LATTICE, ["Si", "Si"], [[0, 0, 0], [0.75, 0.5, 0.75]], labels=["Si1", "Si2"]
 )
+# Si mp-149's standard primitive as spglib returns it: one coordinate one ulp below 1
+PYMATGEN_STRUCTURE_Si_PRIMITIVE = Structure(
+    Lattice.from_parameters(a=3.849279, b=3.849279, c=3.849279, alpha=60, beta=60, gamma=60),
+    ["Si", "Si"],
+    [[0.25, 0.25, 0.25], [0.0, 0.0, 0.9999999999999999]],
+)
 
 POSCAR_CONTENT = """Si2
 1.0
@@ -118,6 +124,19 @@ def test_from_pymatgen(structure):
 
     default_material = Material.create_default()
     assertion_utils.assert_deep_almost_equal(converted_material, default_material)
+
+
+@pytest.mark.parametrize(
+    "structure, expected_coordinates",
+    [
+        (
+            PYMATGEN_STRUCTURE_Si_PRIMITIVE,
+            [{"id": 0, "value": [0.25, 0.25, 0.25]}, {"id": 1, "value": [0.0, 0.0, 0.0]}],
+        )
+    ],
+)
+def test_from_pymatgen_coordinates(structure, expected_coordinates):
+    assert Material(**from_pymatgen(structure)).to_dict()["basis"]["coordinates"] == expected_coordinates
 
 
 @pytest.mark.parametrize(
