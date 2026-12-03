@@ -8,6 +8,10 @@ import {
     H2HFinal,
     H2HImage,
     H2HInitial,
+    HBasisAcrossCellBoundary,
+    HBasisAcrossCellBoundaryWrapped,
+    HBasisAtCellBoundary,
+    HBasisNearCellBoundary,
     Si2BasisRepeatedWithLabelAndConstraint,
     Si2BasisWithLabelAndConstraint,
     SiBasisWithIdGap,
@@ -21,7 +25,10 @@ describe("Tools:Basis", () => {
     it("should return a repeated basis whose copies keep their atom's label and constraint", () => {
         const basis = new BasisWithAtomicProperties(Si2BasisWithLabelAndConstraint);
         const repeatedBasis = tools.basis.repeat(basis, [2, 1, 1]);
-        assertDeepAlmostEqual(Si2BasisRepeatedWithLabelAndConstraint, repeatedBasis.toJSON());
+        assertDeepAlmostEqual(Si2BasisRepeatedWithLabelAndConstraint, {
+            ...repeatedBasis.toJSON(),
+            coordinates: repeatedBasis.coordinates,
+        });
     });
 
     [
@@ -31,6 +38,18 @@ describe("Tools:Basis", () => {
             initial: SiBasisWithIdGap,
             final: SiBasisWithIdGapDisplaced,
             image: SiBasisWithIdGapHalfway,
+        },
+        {
+            title: " across the cell boundary",
+            initial: HBasisNearCellBoundary,
+            final: HBasisAcrossCellBoundary,
+            image: HBasisAtCellBoundary,
+        },
+        {
+            title: " across the cell boundary to a wrapped final position",
+            initial: HBasisNearCellBoundary,
+            final: HBasisAcrossCellBoundaryWrapped,
+            image: HBasisAtCellBoundary,
         },
     ].forEach(({ title, initial, final, image }) => {
         it(`should return interpolated basises${title}`, () => {

@@ -114,6 +114,12 @@ def test_material_to_cartesian_to_crystal_repeated():
     assert_two_entities_deep_almost_equal(material, Material.__default_config__)
 
 
+def test_material_to_dict_cartesian():
+    material = Material.create_default()
+    material.to_cartesian()
+    assert material.to_dict()["basis"]["coordinates"][1]["value"] == [1.116306745, 0.78934807, 1.9335]
+
+
 def test_basis_to_json():
     material = Material.create_default()
     basis = material.basis

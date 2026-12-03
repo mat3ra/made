@@ -91,7 +91,10 @@ function interpolate<S extends BasisConfig>(
 
     const initialCoordinates = flatten(initialBasisCopy.coordinatesAsArray);
     const finalCoordinates = flatten(finalBasisCopy.coordinatesAsArray);
-    const delta = ADD(finalCoordinates, MULT(initialCoordinates, -1));
+    // minimum image, as Python minimum_image_distances: a stored final basis is wrapped into the cell
+    const delta = (ADD(finalCoordinates, MULT(initialCoordinates, -1)) as number[]).map(
+        (difference) => difference - Math.round(difference),
+    );
     const resultingListOfBases = [];
 
     for (let i = 1; i <= numberOfSteps; i++) {

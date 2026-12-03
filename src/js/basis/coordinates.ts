@@ -1,4 +1,5 @@
 import { RoundedArrayWithIds, RoundedValueWithId, RoundedVector3D, Vector3D } from "@mat3ra/code";
+import { math } from "@mat3ra/code/dist/js/math";
 import {
     AtomicCoordinateSchema,
     Coordinate3DSchema,
@@ -49,6 +50,13 @@ export class Coordinate extends RoundedValueWithId<AtomicCoordinateValue> {
 }
 
 export class Coordinates extends RoundedArrayWithIds<Coordinate3DSchema> {
+    /** Rounds a crystal coordinate to the coordinates' precision, then wraps it into [0, 1). */
+    toStandardCoordinate(point: Coordinate3DSchema): Coordinate3DSchema {
+        const { precision, roundingMethod } = this.roundingOptions;
+        const round = (x: number) => math.roundCustom(x, precision, roundingMethod);
+        return point.map((x) => round(math.mod(round(x), 0))) as Coordinate3DSchema;
+    }
+
     getValuesAlongAxis(axis: AxisType = "z"): number[] {
         return this.values.map((coord) => {
             const coordinate = Coordinate.fromValueAndId(coord);

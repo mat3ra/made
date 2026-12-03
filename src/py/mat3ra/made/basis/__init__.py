@@ -63,10 +63,16 @@ class Basis(BasisWithAtomicPropertiesSchema, InMemoryEntityPydantic):
 
     @field_serializer("coordinates")
     def serialize_coordinates(self, coordinates: Coordinates) -> List[Dict[str, Any]]:
+        """
+        Crystal coordinates are wrapped into [0, 1) only when serialized, memory keeps them as computed; cartesian
+        coordinates are serialized as they are.
+        """
         if self.is_in_cartesian_units:
             return coordinates.to_dict()
         standard_coordinates = map(Coordinates.to_standard_coordinate, coordinates.values)
-        return [{"id": id, "value": value} for id, value in zip(coordinates.ids, standard_coordinates)]
+        return [
+            {"id": coordinate_id, "value": value} for coordinate_id, value in zip(coordinates.ids, standard_coordinates)
+        ]
 
     @property
     def coordinates_as_kdtree(self):
