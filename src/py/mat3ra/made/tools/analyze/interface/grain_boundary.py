@@ -1,10 +1,14 @@
-from typing import List, Tuple
+import itertools
+from functools import cached_property
+from typing import List, Optional, Tuple
 
+import numpy as np
 from mat3ra.code.entity import InMemoryEntityPydantic
 from mat3ra.esse.models.core.abstract.matrix_3x3 import Matrix3x3Schema
 from mat3ra.esse.models.materials_category_components.entities.auxiliary.two_dimensional.supercell_matrix_2d import (
     SupercellMatrix2DSchema,
 )
+from mat3ra.made.cell.conventional_cell import PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS
 from mat3ra.made.material import Material
 from mat3ra.made.tools.build.pristine_structures.two_dimensional.slab.configuration import SlabConfiguration
 from pydantic import model_validator
@@ -78,3 +82,87 @@ class GrainBoundaryPlanarAnalyzer(ZSLInterfaceAnalyzer):
 
     def get_grain_boundary_configurations(self) -> List[MatchedSubstrateFilmConfigurationHolder]:
         return self.get_strained_configurations()
+
+
+class SymmetricGrainBoundaryPlanarMatchHolder(InMemoryEntityPydantic):
+    match_id: int
+    boundary_plane: List[int]
+    sigma: int
+    angle: float
+
+
+class SymmetricGrainBoundaryPlanarAnalyzer(InMemoryEntityPydantic):
+    """
+    Symmetric tilt grain boundary planes (hkl) about an axis [uvw] of a cubic crystal, in its conventional cubic cell.
+    Tilt angle θ = 2·∠(normal, r), r the shortest lattice direction ⟂ axis closest to the normal; Σ = h²+k²+l² halved
+    until odd. match_holders: the planes containing rotation_axis, |h|, |k|, |l| ≤ max_index, within angle_tolerance of
+    target_angle (degrees), smallest Σ first.
+    """
+
+    crystal: Material
+    rotation_axis: Optional[List[int]] = None
+    target_angle: Optional[float] = None
+    angle_tolerance: float = 0.1
+    max_index: int = 5
+
+    @model_validator(mode="after")
+    def _refuse_non_cubic(self):
+        if self.crystal.lattice.type_value not in ("CUB", "FCC", "BCC"):
+            raise ValueError(f"A symmetric planar grain boundary needs a cubic crystal; {self.crystal.name} is not.")
+        return self
+
+    @cached_property
+    def directions(self) -> np.ndarray:
+        # Nearest zero first (0, 1, -1, 2, ...): of equally short directions the plainest comes first.
+        steps = sorted(range(-self.max_index, self.max_index + 1), key=lambda step: (abs(step), step < 0))
+        return np.array([direction for direction in itertools.product(steps, repeat=3) if any(direction)])
+
+    def get_lattice_vector(self, direction: List[int]) -> np.ndarray:
+        steps = np.array(direction) @ PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS[self.crystal.lattice.type_value]
+        return steps // np.gcd.reduce(steps)
+
+    def get_in_plane_axis(self, boundary_plane: List[int]) -> np.ndarray:
+        in_plane = self.directions[self.directions @ boundary_plane == 0]
+        vectors = [self.get_lattice_vector(direction) @ self.crystal.lattice.vector_arrays for direction in in_plane]
+        return in_plane[np.argmin(np.round(np.linalg.norm(vectors, axis=1), 4))]
+
+    def get_supercell_matrix(self, boundary_plane: List[int], number_of_periods_across: int = 1) -> List[List[int]]:
+        rotation_axis = self.rotation_axis or self.get_in_plane_axis(boundary_plane).tolist()
+        directions = [boundary_plane, rotation_axis, np.cross(boundary_plane, rotation_axis).tolist()]
+        rows = [self.get_lattice_vector(direction) for direction in directions]
+        return [(rows[0] * number_of_periods_across).tolist(), rows[1].tolist(), rows[2].tolist()]
+
+    @staticmethod
+    def get_sigma(boundary_plane: List[int]) -> int:
+        sigma = int(np.dot(boundary_plane, boundary_plane))
+        while sigma % 2 == 0:
+            sigma //= 2
+        return sigma
+
+    def get_tilt_angle(self, boundary_plane: List[int], rotation_axis: List[int]) -> float:
+        perpendicular = self.directions[self.directions @ rotation_axis == 0]
+        lengths_squared = (perpendicular**2).sum(axis=1)
+        shortest = perpendicular[lengths_squared == lengths_squared.min()]
+        cosines = np.abs(shortest @ boundary_plane) / np.linalg.norm(shortest, axis=1) / np.linalg.norm(boundary_plane)
+        return float(2 * np.degrees(np.arccos(min(cosines.max(), 1.0))))
+
+    @cached_property
+    def match_holders(self) -> List[SymmetricGrainBoundaryPlanarMatchHolder]:
+        if self.rotation_axis is None or self.target_angle is None:
+            raise ValueError("match_holders needs rotation_axis and target_angle.")
+        planes = [
+            plane
+            for plane in self.directions
+            if plane @ self.rotation_axis == 0 and np.gcd.reduce(plane) == 1 and plane[np.flatnonzero(plane)[0]] > 0
+        ]
+        matches = [
+            dict(boundary_plane=plane.tolist(), sigma=self.get_sigma(plane), angle=angle)
+            for plane, angle in zip(planes, [self.get_tilt_angle(plane, self.rotation_axis) for plane in planes])
+            if abs(angle - self.target_angle) <= self.angle_tolerance
+        ]
+        # Of equal Σ, the larger indices first: (310) before (130).
+        matches.sort(key=lambda match: (match["sigma"], [-index for index in match["boundary_plane"]]))
+        return [
+            SymmetricGrainBoundaryPlanarMatchHolder(match_id=match_id, **match)
+            for match_id, match in enumerate(matches)
+        ]

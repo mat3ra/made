@@ -3,7 +3,9 @@ from typing import List
 import numpy as np
 from mat3ra.code.vector import Vector3D
 from mat3ra.esse.models.core.abstract.matrix_3x3 import Matrix3x3Schema
+from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
 from mat3ra.made.material import Material
+from mat3ra.made.utils import AXIS_TO_INDEX_MAP
 
 from ...build_components.metadata import MaterialWithBuildMetadata
 from ...build_components.operations.core.modifications.perturb import FunctionHolder
@@ -172,3 +174,22 @@ def rotate(material: Material, axis: List[int], angle: float, wrap: bool = True)
     if original_is_in_cartesian_units:
         new_material.to_cartesian()
     return new_material
+
+
+def mirror(material: Material, axis: AxisEnum) -> MaterialWithBuildMetadata:
+    """
+    Reflect the basis across the plane of the other two lattice vectors: the crystal coordinate along the axis is
+    reversed and wrapped. Lattice vectors are not modified.
+
+    Args:
+        material (Material): The material to mirror.
+        axis (AxisEnum): The lattice vector whose crystal coordinate is reversed.
+    Returns:
+        MaterialWithBuildMetadata: The mirrored material.
+    """
+    new_material = material.clone()
+    new_material.to_crystal()
+    coordinates = np.array(new_material.basis.coordinates.values)
+    coordinates[:, AXIS_TO_INDEX_MAP[axis.value]] *= -1
+    new_material.set_coordinates(coordinates.tolist())
+    return wrap_to_unit_cell(new_material)

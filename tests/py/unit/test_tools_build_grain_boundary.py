@@ -1,6 +1,12 @@
+import numpy as np
 import pytest
+from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
 from mat3ra.made.material import Material
-from mat3ra.made.tools.analyze.interface.grain_boundary import GrainBoundaryPlanarAnalyzer
+from mat3ra.made.tools.analyze.interface.grain_boundary import (
+    GrainBoundaryPlanarAnalyzer,
+    SymmetricGrainBoundaryPlanarAnalyzer,
+)
+from mat3ra.made.tools.analyze.utils import minimum_image_distances
 from mat3ra.made.tools.build.defective_structures.one_dimensional.grain_boundary_linear.helpers import (
     create_grain_boundary_linear,
 )
@@ -13,9 +19,23 @@ from mat3ra.made.tools.build.defective_structures.two_dimensional.grain_boundary
 from mat3ra.made.tools.build.defective_structures.two_dimensional.grain_boundary_planar.helpers import (
     create_grain_boundary_planar,
 )
+from mat3ra.made.tools.build.defective_structures.two_dimensional.grain_boundary_planar.symmetric.builder import (
+    SymmetricGrainBoundaryPlanarBuilder,
+)
+from mat3ra.made.tools.build.defective_structures.two_dimensional.grain_boundary_planar.symmetric.configuration import (
+    SymmetricGrainBoundaryPlanarConfiguration,
+)
+from mat3ra.made.tools.helpers import create_grain_boundary_planar_symmetric
+from mat3ra.made.tools.operations.core.unary import mirror
+from mat3ra.standata.materials import Materials
 
 from .fixtures.bulk import BULK_Si_CONVENTIONAL
 from .fixtures.grain_boundary import GRAIN_BOUNDARY_LINEAR_SI, GRAIN_BOUNDARY_SI_001_011, GRAIN_BOUNDARY_SI_001_011_GH
+from .fixtures.grain_boundary_reference import (
+    TSCHOPP_CU_LATTICE_CONSTANT,
+    TSCHOPP_CU_SIGMA_3_111_1_10,
+    TSCHOPP_CU_SIGMA_5_310_001,
+)
 from .fixtures.monolayer import GRAPHENE
 from .utils import OSPlatform, assert_two_entities_deep_almost_equal, get_platform_specific_value
 
@@ -131,3 +151,99 @@ def test_create_grain_boundary_linear(config_params, builder_params_dict, expect
     )
 
     assert_two_entities_deep_almost_equal(grain_boundary, expected_material_config)
+
+
+COPPER = Materials.get_by_name_first_match("Copper")
+COPPER_LATTICE_CONSTANT = 3.6213
+
+
+def get_maximum_displacement(cartesian_coordinates: np.ndarray, material: Material) -> float:
+    """
+    The largest distance from a point to its nearest atom of the material, under periodic boundary conditions.
+    """
+    crystal_material = material.clone()
+    crystal_material.to_crystal()
+    lattice_vectors = np.array(crystal_material.lattice.vector_arrays)
+    points = np.array(cartesian_coordinates) @ np.linalg.inv(lattice_vectors)
+    coordinates = np.vstack([points, crystal_material.basis.coordinates.values])
+    distances = minimum_image_distances(coordinates, lattice_vectors)[: len(points), len(points) :]
+    return distances.min(axis=1).max()
+
+
+def get_reference_in_builder_frame(reference: dict) -> np.ndarray:
+    """
+    Tschopp's atoms in the builder's frame: scaled to our lattice constant, his (x, y, z) = (normal × axis, normal,
+    axis) mapped onto ours (normal, axis, normal × axis), turned 180° about the tilt axis, and shifted in-plane so that
+    his lattice site on the boundary lands on the origin, where the builder puts a lattice site of grain 1.
+    """
+    coordinates = np.array(reference["coordinates"]) * COPPER_LATTICE_CONSTANT / TSCHOPP_CU_LATTICE_CONSTANT
+    mapped = np.column_stack([-coordinates[:, 1], coordinates[:, 2], -coordinates[:, 0]])
+    lattice_site = mapped[reference["boundary_lattice_site_index"]]
+    return mapped - [0.0, lattice_site[1], lattice_site[2]]
+
+
+@pytest.mark.parametrize(
+    "boundary_plane, rotation_axis, reference, maximum_displacement, number_of_atoms_by_periods, angle",
+    [
+        ([3, 1, 0], [0, 0, 1], TSCHOPP_CU_SIGMA_5_310_001, 0.2, {1: 18, 2: 38}, 36.87),
+        ([1, 1, 1], [1, -1, 0], TSCHOPP_CU_SIGMA_3_111_1_10, 0.05, {1: 12, 2: 24}, 109.47),
+    ],
+)
+def test_create_grain_boundary_planar_symmetric(
+    boundary_plane, rotation_axis, reference, maximum_displacement, number_of_atoms_by_periods, angle
+):
+    crystal = Material.create(COPPER)
+    for number_of_periods_across, number_of_atoms in number_of_atoms_by_periods.items():
+        grain_boundary = create_grain_boundary_planar_symmetric(
+            crystal, boundary_plane, rotation_axis, number_of_periods_across=number_of_periods_across
+        )
+        assert len(grain_boundary.basis.elements.values) == number_of_atoms
+
+    reference_coordinates = get_reference_in_builder_frame(reference)
+    assert get_maximum_displacement(reference_coordinates, grain_boundary) <= maximum_displacement
+
+    mirrored_grain_boundary = mirror(grain_boundary, AxisEnum.x)
+    mirrored_grain_boundary.to_cartesian()
+    assert get_maximum_displacement(mirrored_grain_boundary.basis.coordinates.values, grain_boundary) <= 1e-4
+
+    analyzer = SymmetricGrainBoundaryPlanarAnalyzer(crystal=crystal)
+    assert analyzer.get_tilt_angle(boundary_plane, rotation_axis) == pytest.approx(angle, abs=0.01)
+
+    configuration = SymmetricGrainBoundaryPlanarConfiguration(**grain_boundary.metadata.build[-1].configuration)
+    rebuilt_grain_boundary = SymmetricGrainBoundaryPlanarBuilder().get_material(configuration)
+    assert_two_entities_deep_almost_equal(rebuilt_grain_boundary, grain_boundary)
+
+
+@pytest.mark.parametrize("boundary_plane, rotation_axis, vacuum", [([3, 1, 0], [0, 0, 1], 10.0)])
+def test_create_grain_boundary_planar_symmetric_slab(boundary_plane, rotation_axis, vacuum):
+    crystal = Material.create(COPPER)
+    grain_boundary = create_grain_boundary_planar_symmetric(crystal, boundary_plane, rotation_axis)
+    slab = create_grain_boundary_planar_symmetric(crystal, boundary_plane, vacuum=vacuum)
+
+    assert slab.lattice.a == pytest.approx(grain_boundary.lattice.a + vacuum)
+    grain_boundary.to_cartesian()
+    slab.to_cartesian()
+    assert_two_entities_deep_almost_equal(slab.basis, grain_boundary.basis, atol=1e-6)
+
+
+@pytest.mark.parametrize(
+    "rotation_axis, target_angle, expected_boundary_plane, expected_sigma",
+    [
+        ([0, 0, 1], 36.87, [3, 1, 0], 5),
+        ([1, -1, 0], 109.47, [1, 1, 1], 3),
+    ],
+)
+def test_symmetric_grain_boundary_planar_analyzer(rotation_axis, target_angle, expected_boundary_plane, expected_sigma):
+    analyzer = SymmetricGrainBoundaryPlanarAnalyzer(
+        crystal=Material.create(COPPER), rotation_axis=rotation_axis, target_angle=target_angle
+    )
+    match_holder = analyzer.match_holders[0]
+    assert match_holder.boundary_plane == expected_boundary_plane
+    assert match_holder.sigma == expected_sigma
+
+
+@pytest.mark.parametrize("crystal_name", ["Graphite"])
+def test_create_grain_boundary_planar_symmetric_non_cubic(crystal_name):
+    crystal = Material.create(Materials.get_by_name_first_match(crystal_name))
+    with pytest.raises(ValueError, match="cubic"):
+        create_grain_boundary_planar_symmetric(crystal, [1, 0, 0])
