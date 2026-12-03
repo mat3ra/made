@@ -54,16 +54,16 @@ def test_get_vector_arrays():
     assert cell.get_vector_arrays(skip_rounding=False) == VECTORS
 
 
-def test_vector_arrays_including_rounded(monkeypatch):
+def test_vector_arrays_including_rounded():
     class_reference = Cell
     class_reference.__rounded_vector3d__ = RoundedVector3D
 
-    monkeypatch.setattr(RoundedVector3D, "__round_precision__", 4)
+    class_reference.__rounded_vector3d__.__round_precision__ = 4
     cell = class_reference.from_vectors_array(vectors=VECTORS_EQUAL_UP_TO_PRECISION_4)
     assert cell.vector_arrays == VECTORS_EQUAL_UP_TO_PRECISION_4
     assert cell.vector_arrays_rounded == VECTORS
 
-    monkeypatch.setattr(RoundedVector3D, "__round_precision__", 5)
+    class_reference.__rounded_vector3d__.__round_precision__ = 5
     cell = class_reference.from_vectors_array(vectors=VECTORS_EQUAL_UP_TO_PRECISION_4)
     assert cell.vector_arrays == VECTORS_EQUAL_UP_TO_PRECISION_4
     assert cell.vector_arrays_rounded != VECTORS

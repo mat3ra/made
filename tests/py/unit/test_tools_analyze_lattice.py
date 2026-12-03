@@ -2,15 +2,7 @@ import pytest
 from mat3ra.made.material import Material
 from mat3ra.made.tools.analyze.lattice import LatticeMaterialAnalyzer, get_lattice_type
 
-from .fixtures.bulk import (
-    BULK_GRAPHITE,
-    BULK_Hf2O_MCL,
-    BULK_Si_CONVENTIONAL,
-    BULK_Si_CONVENTIONAL_FROM_PRIMITIVE,
-    BULK_Si_PRIMITIVE,
-    BULK_Si_PRIMITIVIZED,
-    BULK_Si_PRIMITIVIZED_FROM_PRIMITIVE,
-)
+from .fixtures.bulk import BULK_GRAPHITE, BULK_Hf2O_MCL, BULK_Si_CONVENTIONAL, BULK_Si_PRIMITIVE, BULK_Si_PRIMITIVIZED
 from .fixtures.interface.gaas_dia import (
     GALLIUM_ARSENIDE_DIAMOND_INTERFACE,
     GALLIUM_ARSENIDE_DIAMOND_INTERFACE_PRIMITIVE,
@@ -28,7 +20,7 @@ from .utils import (
 @pytest.mark.parametrize(
     "material_config, expected_conventional_material_config, expected_primitive_material_config",
     [
-        (BULK_Si_PRIMITIVE, BULK_Si_CONVENTIONAL_FROM_PRIMITIVE, BULK_Si_PRIMITIVIZED_FROM_PRIMITIVE),
+        (BULK_Si_PRIMITIVE, BULK_Si_CONVENTIONAL, BULK_Si_PRIMITIVIZED),
         (BULK_Si_CONVENTIONAL, BULK_Si_CONVENTIONAL, BULK_Si_PRIMITIVIZED),
     ],
 )

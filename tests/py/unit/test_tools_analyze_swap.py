@@ -52,8 +52,7 @@ def test_flip_detection_between_materials(original_material_config, another_mate
         ),
         (
             GRAPHENE_NICKEL_INTERFACE_TOP_HCP_GH_WF,
-            # The flag follows spglib's choice among equivalent orientations, which varies by machine.
-            None,
+            {OSPlatform.DARWIN: True, OSPlatform.OTHER: False},
             None,
             True,
         ),
@@ -67,8 +66,7 @@ def test_swap_detection(original_material_config, expected_swapped, expected_pri
     swap_info = analyzer.detect_swap_from_original(original_material)
 
     expected_is_swapped = get_platform_specific_value(expected_swapped)
-    if expected_is_swapped is not None:
-        assert swap_info.is_swapped is expected_is_swapped
+    assert swap_info.is_swapped is expected_is_swapped
 
     if clear_labels:
         original_material.basis.set_labels_from_list([])

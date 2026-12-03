@@ -102,7 +102,7 @@ def test_point_defect_helpers(material_config, defect_params, expected_material_
     ):
         # The interstitial atom is the 3rd atom (index 2)
         actual_coord = defect.basis.coordinates.values[2]
-        allowed_coords = [[0.625, 0.625, 0.125], [0.625, 0.125, 0.625], [0.625, 0.625, 0.625], [0.5, 0.5, 0.5]]
+        allowed_coords = [[0.625, 0.625, 0.125], [0.625, 0.625, 0.625], [0.5, 0.5, 0.5]]
         assert any(
             np.allclose(actual_coord, allowed, atol=UPDATED_COORDINATE_TOLERANCE) for allowed in allowed_coords
         ), f"Voronoi coordinate {actual_coord} not in allowed list"

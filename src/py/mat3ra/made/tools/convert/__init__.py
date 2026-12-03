@@ -22,8 +22,6 @@ from ..third_party import (
     PymatgenStructure,
 )
 from .utils import (
-    LATTICE_ANGLES_PRECISION,
-    LATTICE_LENGTHS_PRECISION,
     UNLABELED_ATOM_LABEL,
     calculate_padded_cell_simple_cubic,
     extract_constraints_from_ase_atoms,
@@ -43,10 +41,22 @@ def to_pymatgen(material_or_material_data: Union[Material, Dict[str, Any]]) -> P
     Returns:
         Structure: A pymatgen Structure object.
     """
-    material = Material.create_from_config_or_class_instance(material_or_material_data)
-    lattice = PymatgenLattice(material.lattice.vector_arrays_rounded)
+    material_data = material_or_material_data
 
-    basis = material.basis
+    if isinstance(material_or_material_data, Material):
+        material_data = material_or_material_data.to_dict()
+
+    lattice_params = material_data["lattice"]
+    lattice = PymatgenLattice.from_parameters(
+        a=lattice_params["a"],
+        b=lattice_params["b"],
+        c=lattice_params["c"],
+        alpha=lattice_params["alpha"],
+        beta=lattice_params["beta"],
+        gamma=lattice_params["gamma"],
+    )
+
+    basis = Basis(**material_data["basis"])
     elements = basis.elements.values
     coordinates = basis.coordinates.values
     labels = []
@@ -89,12 +99,12 @@ def from_pymatgen(structure: Union[PymatgenStructure, PymatgenInterface]) -> Dic
     }
 
     lattice = {
-        "a": __round__(structure.lattice.a, LATTICE_LENGTHS_PRECISION),
-        "b": __round__(structure.lattice.b, LATTICE_LENGTHS_PRECISION),
-        "c": __round__(structure.lattice.c, LATTICE_LENGTHS_PRECISION),
-        "alpha": __round__(structure.lattice.alpha, LATTICE_ANGLES_PRECISION),
-        "beta": __round__(structure.lattice.beta, LATTICE_ANGLES_PRECISION),
-        "gamma": __round__(structure.lattice.gamma, LATTICE_ANGLES_PRECISION),
+        "a": __round__(structure.lattice.a),
+        "b": __round__(structure.lattice.b),
+        "c": __round__(structure.lattice.c),
+        "alpha": __round__(structure.lattice.alpha),
+        "beta": __round__(structure.lattice.beta),
+        "gamma": __round__(structure.lattice.gamma),
         "units": {"length": "angstrom", "angle": "degree"},
         "type": "TRI",
         "vectors": {
