@@ -9,6 +9,8 @@ import {
     H2HImage,
     H2HInitial,
     HBasisAcrossCellBoundary,
+    HBasisAcrossCellBoundaryCartesian,
+    HBasisAcrossCellBoundaryCartesianRepeated,
     HBasisAcrossCellBoundaryWrapped,
     HBasisAtCellBoundary,
     HBasisNearCellBoundary,
@@ -25,10 +27,25 @@ describe("Tools:Basis", () => {
     it("should return a repeated basis whose copies keep their atom's label and constraint", () => {
         const basis = new BasisWithAtomicProperties(Si2BasisWithLabelAndConstraint);
         const repeatedBasis = tools.basis.repeat(basis, [2, 1, 1]);
-        assertDeepAlmostEqual(Si2BasisRepeatedWithLabelAndConstraint, {
-            ...repeatedBasis.toJSON(),
-            coordinates: repeatedBasis.coordinates,
-        });
+        assertDeepAlmostEqual(
+            Si2BasisRepeatedWithLabelAndConstraint.coordinates,
+            repeatedBasis.coordinates,
+        );
+        assertDeepAlmostEqual(
+            { atomic_properties: Si2BasisRepeatedWithLabelAndConstraint.atomic_properties },
+            repeatedBasis.toJSON(),
+        );
+    });
+
+    it("should return a repeated cartesian basis whose copies are distinct for an atom outside the cell", () => {
+        const repeatedBasis = tools.basis.repeat(
+            new Basis(HBasisAcrossCellBoundaryCartesian),
+            [2, 1, 1],
+        );
+        assertDeepAlmostEqual(
+            HBasisAcrossCellBoundaryCartesianRepeated.coordinates,
+            repeatedBasis.coordinates,
+        );
     });
 
     [
