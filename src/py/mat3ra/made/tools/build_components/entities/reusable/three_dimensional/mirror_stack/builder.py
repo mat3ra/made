@@ -1,27 +1,26 @@
-import numpy as np
 from mat3ra.made.material import Material
-from mat3ra.made.utils import AXIS_TO_INDEX_MAP
 
-from ......modify import translate_by_vector, wrap_to_unit_cell
+from ......build.compound_pristine_structures.two_dimensional.interface import (
+    InterfaceBuilder,
+    InterfaceBuilderParameters,
+)
 from ......operations.core.binary import stack_two_materials
 from ......operations.core.unary import mirror, supercell
 from ......utils import unwrap
 from ..... import MaterialWithBuildMetadata
 from ....core.two_dimensional.vacuum.builder import VacuumBuilder
-from ...base_builder import BaseSingleBuilder
 from .configuration import MirrorStackConfiguration
 
 
-class MirrorStackBuilder(BaseSingleBuilder):
+class MirrorStackBuilder(InterfaceBuilder):
     _ConfigurationType = MirrorStackConfiguration
+    _DefaultBuildParameters = InterfaceBuilderParameters(make_primitive=False)
 
     def _stack_grains(
         self, grain: Material, mirrored_grain: Material, configuration: MirrorStackConfiguration
     ) -> MaterialWithBuildMetadata:
-        # xy_shift as the interface's: Cartesian, on the two axes other than the stacking direction.
-        shift = np.insert(configuration.xy_shift, AXIS_TO_INDEX_MAP[configuration.direction.value], 0.0).tolist()
-        shifted_grain = wrap_to_unit_cell(translate_by_vector(mirrored_grain, shift, use_cartesian_coordinates=True))
-        return stack_two_materials(grain, shifted_grain, configuration.direction)
+        # The interface's stack: grain = substrate (label 0), mirrored grain = film (label 1); vacuum comes after.
+        return super()._generate(configuration.model_copy(update={"stack_components": [grain, mirrored_grain]}))
 
     def _generate(self, configuration: MirrorStackConfiguration) -> MaterialWithBuildMetadata:
         grain_configuration, mirrored_grain_configuration, vacuum_configuration = configuration.stack_components

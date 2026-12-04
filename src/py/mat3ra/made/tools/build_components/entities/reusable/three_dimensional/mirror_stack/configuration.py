@@ -8,12 +8,12 @@ from mat3ra.esse.models.materials_category_components.entities.reusable.three_di
     SupercellConfigurationSchema,
 )
 
-from .....operations.core.combinations.stack.configuration import StackConfiguration
+from ......build.compound_pristine_structures.two_dimensional.interface import InterfaceConfiguration
 from ....core.two_dimensional.vacuum.configuration import VacuumConfiguration
 from ..mirrored_supercell.configuration import MirroredSupercellConfiguration
 
 
-class MirrorStackConfiguration(StackConfiguration, MirrorStackConfigurationSchema):
+class MirrorStackConfiguration(InterfaceConfiguration, MirrorStackConfigurationSchema):
     type: str = "MirrorStackConfiguration"
     stack_components: Tuple[  # type: ignore[assignment]
         SupercellConfigurationSchema, MirroredSupercellConfiguration, VacuumConfiguration

@@ -320,3 +320,19 @@ def test_symmetric_grain_boundary_linear_analyzer(layer, target_angle, expected_
 def test_create_grain_boundary_linear_symmetric_refused(layer, core, error_match):
     with pytest.raises(ValueError, match=error_match):
         create_grain_boundary_linear_symmetric(Material.create(layer), [2, 1], core=core)
+
+
+@pytest.mark.parametrize(
+    "create_grain_boundary, crystal, boundary",
+    [
+        (create_grain_boundary_planar_symmetric, COPPER, [3, 1, 0]),
+        (create_grain_boundary_linear_symmetric, HEXAGONAL_BORON_NITRIDE, [3, 1]),
+    ],
+)
+def test_grain_boundary_symmetric_labels(create_grain_boundary, crystal, boundary):
+    grain_boundary = create_grain_boundary(Material.create(crystal), boundary)
+    grain_boundary.to_crystal()
+    across = np.round(np.array(grain_boundary.basis.coordinates.values)[:, 0], 6) % 1.0
+    off_boundary = across % 0.5 > 0
+    labels = np.array(grain_boundary.basis.labels.values)
+    assert labels[off_boundary].tolist() == (across[off_boundary] > 0.5).astype(int).tolist()
