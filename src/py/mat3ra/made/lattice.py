@@ -61,6 +61,7 @@ class Lattice(RoundNumericValuesMixin, LatticeSchemaVectorless, InMemoryEntityPy
 
     @model_validator(mode="before")
     def round_lengths_and_angles(cls, values):
+        values = dict(values)
         for key in ("a", "b", "c"):
             if key in values:
                 values[key] = cls.round_array_or_number(values[key], PRECISION["latticeLengths"])
