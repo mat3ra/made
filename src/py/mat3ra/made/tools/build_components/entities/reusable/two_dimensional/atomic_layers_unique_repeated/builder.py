@@ -59,6 +59,7 @@ class AtomicLayersUniqueRepeatedBuilder(CrystalLatticePlanesBuilder):
         lattice. On any other cell the real-valued operator is kept, which is the result of a Cartesian rotation.
         The shift 0.5 * (1 - 1 * operator) puts the rotation centre at the cell centre, f' = f * operator + shift.
         """
+        material = material.clone()
         vectors = np.array(material.lattice.vector_arrays)
         operator = vectors @ ROTATION_180_ABOUT_X_PLUS_Z.T @ np.linalg.inv(vectors)
         operator = np.where(
