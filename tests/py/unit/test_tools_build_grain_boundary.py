@@ -2,13 +2,22 @@ import numpy as np
 import pytest
 from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
 from mat3ra.made.material import Material
+from mat3ra.made.tools.analyze.interface.enums import angle_to_supercell_matrix_values_for_hex
 from mat3ra.made.tools.analyze.interface.grain_boundary import (
     GrainBoundaryPlanarAnalyzer,
+    SymmetricGrainBoundaryLinearAnalyzer,
     SymmetricGrainBoundaryPlanarAnalyzer,
 )
+from mat3ra.made.tools.analyze.rings import get_bonds, get_rings_by_line
 from mat3ra.made.tools.analyze.utils import minimum_image_distances
 from mat3ra.made.tools.build.defective_structures.one_dimensional.grain_boundary_linear.helpers import (
     create_grain_boundary_linear,
+)
+from mat3ra.made.tools.build.defective_structures.one_dimensional.grain_boundary_linear.symmetric.builder import (
+    SymmetricGrainBoundaryLinearBuilder,
+)
+from mat3ra.made.tools.build.defective_structures.one_dimensional.grain_boundary_linear.symmetric.configuration import (
+    SymmetricGrainBoundaryLinearConfiguration,
 )
 from mat3ra.made.tools.build.defective_structures.two_dimensional.grain_boundary_planar.builder import (
     GrainBoundaryPlanarBuilder,
@@ -25,7 +34,7 @@ from mat3ra.made.tools.build.defective_structures.two_dimensional.grain_boundary
 from mat3ra.made.tools.build.defective_structures.two_dimensional.grain_boundary_planar.symmetric.configuration import (
     SymmetricGrainBoundaryPlanarConfiguration,
 )
-from mat3ra.made.tools.helpers import create_grain_boundary_planar_symmetric
+from mat3ra.made.tools.helpers import create_grain_boundary_linear_symmetric, create_grain_boundary_planar_symmetric
 from mat3ra.made.tools.operations.core.unary import mirror
 from mat3ra.standata.materials import Materials
 
@@ -247,3 +256,67 @@ def test_create_grain_boundary_planar_symmetric_non_cubic(crystal_name):
     crystal = Material.create(Materials.get_by_name_first_match(crystal_name))
     with pytest.raises(ValueError, match="cubic"):
         create_grain_boundary_planar_symmetric(crystal, [1, 0, 0])
+
+
+GRAPHENE_LAYER = Materials.get_by_name_first_match("Graphene")
+HEXAGONAL_BORON_NITRIDE = Materials.get_by_name_first_match("Hexagonal Boron Nitride")
+BOND_LENGTH_TOLERANCE = 0.1
+FIVE_SEVEN: list = [("5|7", {}), ("5|7", {})]
+FOUR_EIGHT: list = [("4|8", {}), ("4|8", {})]
+
+
+@pytest.mark.parametrize(
+    "layer, boundary_vector, core, homo_bonds, angle, rings_by_line",
+    [
+        (GRAPHENE_LAYER, [2, 1], "5|7", "alternating", 21.79, FIVE_SEVEN),
+        (HEXAGONAL_BORON_NITRIDE, [3, 1], "5|7", "alternating", 32.20, [("5|5|7|7", {"B": 1, "N": 1})] * 2),
+        (HEXAGONAL_BORON_NITRIDE, [3, 2], "5|7", "alternating", 13.17, [("5|7", {"B": 2, "N": 2})] * 2),
+        (HEXAGONAL_BORON_NITRIDE, [4, 1], "5|7", "alternating", 38.21, [("5|5|7|7", {"B": 1, "N": 1})] * 2),
+        (HEXAGONAL_BORON_NITRIDE, [5, 2], "5|7", "alternating", 27.80, [("5|5|5|7|7|7", {"B": 2, "N": 2})] * 2),
+        (HEXAGONAL_BORON_NITRIDE, [2, 1], "5|7", "polar", 21.79, [("5|7", {"B": 1}), ("5|7", {"N": 1})]),
+        (HEXAGONAL_BORON_NITRIDE, [3, 1], "4|8", "alternating", 32.20, FOUR_EIGHT),
+        (HEXAGONAL_BORON_NITRIDE, [1, 1], "4|8", "alternating", 0.0, FOUR_EIGHT),
+        (HEXAGONAL_BORON_NITRIDE, [4, 1], "4|8", "alternating", 38.21, FOUR_EIGHT),
+        (HEXAGONAL_BORON_NITRIDE, [6, 1], "4|8", "alternating", 44.82, FOUR_EIGHT),
+    ],
+)
+def test_create_grain_boundary_linear_symmetric(layer, boundary_vector, core, homo_bonds, angle, rings_by_line):
+    material = Material.create(layer)
+    bond_length = material.lattice.a / np.sqrt(3)
+    grain_boundary = create_grain_boundary_linear_symmetric(material, boundary_vector, core=core, homo_bonds=homo_bonds)
+
+    assert SymmetricGrainBoundaryLinearAnalyzer.get_angle(boundary_vector) == pytest.approx(angle, abs=0.01)
+    elements = grain_boundary.basis.elements.values
+    assert len({elements.count(element) for element in elements}) == 1
+    first, _, bond_vectors = get_bonds(grain_boundary, 1.2 * bond_length)
+    assert np.all(np.bincount(first) == 3)
+    assert np.allclose(np.linalg.norm(bond_vectors, axis=1), bond_length, rtol=BOND_LENGTH_TOLERANCE, atol=0)
+    assert get_rings_by_line(grain_boundary, bond_length) == rings_by_line
+
+    configuration = SymmetricGrainBoundaryLinearConfiguration(**grain_boundary.metadata.build[-1].configuration)
+    rebuilt_grain_boundary = SymmetricGrainBoundaryLinearBuilder().get_material(configuration)
+    assert_two_entities_deep_almost_equal(rebuilt_grain_boundary, grain_boundary)
+
+
+@pytest.mark.parametrize(
+    "layer, target_angle, expected_boundary_vector",
+    [
+        (GRAPHENE_LAYER, angle_to_supercell_matrix_values_for_hex[1]["angle"], [2, 1]),
+        (HEXAGONAL_BORON_NITRIDE, 32.20, [3, 1]),
+    ],
+)
+def test_symmetric_grain_boundary_linear_analyzer(layer, target_angle, expected_boundary_vector):
+    analyzer = SymmetricGrainBoundaryLinearAnalyzer(layer=Material.create(layer), target_angle=target_angle)
+    assert analyzer.match_holders[0].boundary_vector == expected_boundary_vector
+
+
+@pytest.mark.parametrize(
+    "layer, core, error_match",
+    [
+        (Materials.get_by_name_first_match("Silicon \\(100\\) surface"), "5|7", "hexagonal"),
+        (HEXAGONAL_BORON_NITRIDE, "5|8", "core"),
+    ],
+)
+def test_create_grain_boundary_linear_symmetric_refused(layer, core, error_match):
+    with pytest.raises(ValueError, match=error_match):
+        create_grain_boundary_linear_symmetric(Material.create(layer), [2, 1], core=core)

@@ -1,0 +1,102 @@
+from enum import Enum
+from functools import cached_property
+from typing import List, Literal, Optional
+
+import numpy as np
+from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
+from mat3ra.esse.models.materials_category_components.entities.reusable.three_dimensional.supercell import (
+    SupercellConfigurationSchema,
+)
+from pydantic import model_validator
+
+from ......analyze.interface.grain_boundary import SymmetricGrainBoundaryLinearAnalyzer
+from ......build_components.entities.core.two_dimensional.vacuum.configuration import VacuumConfiguration
+from ......build_components.entities.reusable.three_dimensional.mirror_stack.builder import MirrorStackBuilder
+from ......build_components.entities.reusable.three_dimensional.mirrored_supercell.configuration import (
+    MirroredSupercellConfiguration,
+)
+from ......modify import translate_by_vector, wrap_to_unit_cell
+from .builder import SymmetricGrainBoundaryLinearBuilder, get_columns_in_cell, get_network, get_ring_centre_layer
+from .configuration import SymmetricGrainBoundaryLinearConfiguration
+
+
+class GrainBoundaryCoreEnum(str, Enum):
+    five_seven = "5|7"
+    four_eight = "4|8"
+
+
+# Cuts in units of the spacing of ring-centre rows: through a row, and midway between two.
+MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS = {"alternating": (AxisEnum.y, (0.0,)), "polar": (AxisEnum.x, (0.0, 0.5))}
+SLIDE_OFFSET_BY_CORE = {GrainBoundaryCoreEnum.five_seven: 0.5, GrainBoundaryCoreEnum.four_eight: 0.0}
+
+
+def get_slid(points: np.ndarray, slide: float, cell: np.ndarray) -> np.ndarray:
+    # Grain 2 is the second half across.
+    slid = points.copy()
+    second_grain = slid[:, 0] >= cell[0] / 2 - 1e-6
+    slid[second_grain, 1] = (slid[second_grain, 1] + slide * cell[1]) % cell[1]
+    return slid
+
+
+class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnalyzer):
+    """
+    The configuration of a boundary vector: the layer moved so that a ring centre is at the origin (and, for "polar",
+    by the cut), grain 2 slid along the line. Slides (k + ½)·P/2N for a 5|7 core, k·P/2N for 4|8; of the networks whose
+    defect rings are the core's, the fewest homo bonds, then the smallest longest bond. homo_bonds "alternating" mirrors
+    along the line (each line carries both kinds), "polar" across it (one kind per line); h-BN (4,1), (5,1) keep both
+    kinds at both lines either way.
+    """
+
+    boundary_vector: List[int]
+    core: GrainBoundaryCoreEnum = GrainBoundaryCoreEnum.five_seven
+    homo_bonds: Literal["alternating", "polar"] = "alternating"
+    number_of_periods_across: Optional[int] = None
+
+    @model_validator(mode="after")
+    def _resolve_number_of_periods_across(self):
+        # Each grain keeps a row of atoms beyond the settled bands (two lattice constants of each line) to anchor them.
+        vectors = np.array(self.layer.lattice.vector_arrays)
+        across = np.linalg.norm(self.get_supercell_matrix(self.boundary_vector)[0] @ vectors)
+        row_spacing = np.linalg.norm(np.cross(vectors[0], vectors[1])) / self.get_period(self.boundary_vector)
+        minimum = int((4 * self.layer.lattice.a + row_spacing) // across) + 1
+        self.number_of_periods_across = self.number_of_periods_across or minimum
+        return self
+
+    def get_configuration(self, cut: float, slide: float) -> SymmetricGrainBoundaryLinearConfiguration:
+        periods = self.number_of_periods_across  # set by _resolve_number_of_periods_across
+        matrix = self.get_supercell_matrix(self.boundary_vector, periods)  # type: ignore[arg-type]
+        ring_centre = [*get_ring_centre_layer(self.layer).basis.coordinates.values[0][:2], 0.0]
+        shift = cut * np.array(matrix[0]) / np.linalg.det(matrix) - np.array(ring_centre)
+        crystal = wrap_to_unit_cell(translate_by_vector(self.layer, shift.tolist()))
+        stack_components = (
+            SupercellConfigurationSchema(crystal=crystal.to_dict(), matrix=matrix),
+            MirroredSupercellConfiguration(
+                crystal=crystal, matrix=matrix, mirror_axis=MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS[self.homo_bonds][0]
+            ),
+            VacuumConfiguration(size=0.0, direction=AxisEnum.x),
+        )
+        xy_shift = [slide * self.get_period(self.boundary_vector), 0.0]
+        return SymmetricGrainBoundaryLinearConfiguration(stack_components=stack_components, xy_shift=xy_shift)
+
+    def get_candidates(self, cut: float) -> List[tuple]:
+        # Grain 2's rows shifted within one stack; ((homo bonds, longest bond), cut, slide).
+        configuration = self.get_configuration(cut, 0.0)
+        columns, _, column_elements, cell = get_columns_in_cell(MirrorStackBuilder().get_material(configuration))
+        centres = get_columns_in_cell(SymmetricGrainBoundaryLinearBuilder().get_ring_centres(configuration))[0]
+        n, m = self.boundary_vector
+        number_of_slides = 2 * (n * n + n * m + m * m)
+        candidates: List[tuple] = []
+        for step in range(number_of_slides):
+            slide = (step + SLIDE_OFFSET_BY_CORE[self.core]) / number_of_slides
+            score, *_, ring_sizes = get_network(
+                get_slid(columns, slide, cell), column_elements, get_slid(centres, slide, cell), cell
+            )
+            if set(ring_sizes[ring_sizes != 6]) == {int(size) for size in self.core.value.split("|")}:
+                candidates.append((score, cut, slide))
+        return candidates
+
+    @cached_property
+    def configuration(self) -> SymmetricGrainBoundaryLinearConfiguration:
+        cuts = MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS[self.homo_bonds][1]
+        _, cut, slide = min(candidate for cut in cuts for candidate in self.get_candidates(cut))
+        return self.get_configuration(cut, slide)

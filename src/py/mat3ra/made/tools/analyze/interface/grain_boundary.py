@@ -166,3 +166,70 @@ class SymmetricGrainBoundaryPlanarAnalyzer(InMemoryEntityPydantic):
             SymmetricGrainBoundaryPlanarMatchHolder(match_id=match_id, **match)
             for match_id, match in enumerate(matches)
         ]
+
+
+class SymmetricGrainBoundaryLinearMatchHolder(InMemoryEntityPydantic):
+    match_id: int
+    boundary_vector: List[int]
+    sigma: int
+    angle: float
+
+
+class SymmetricGrainBoundaryLinearAnalyzer(InMemoryEntityPydantic):
+    """
+    Symmetric tilt grain boundary lines (n,m)|(m,n) of a hexagonal layer, (n,m) in the chiral basis (a, a + b at 60°).
+    cos θ = (n²+4nm+m²) / 2N, period a√N, Σ = N (divided by 3 if divisible), N = n²+nm+m². θ counts the lattice, not
+    the species: h-BN (3,1) is 32.20°. match_holders: the (n,m), 0 ≤ m < n ≤ max_index, within angle_tolerance of
+    target_angle (degrees), smallest Σ first.
+    """
+
+    layer: Material
+    target_angle: Optional[float] = None
+    angle_tolerance: float = 0.1
+    max_index: int = 5
+
+    @model_validator(mode="after")
+    def _refuse_non_hexagonal(self):
+        if self.layer.lattice.type_value != "HEX":
+            raise ValueError(f"A symmetric linear grain boundary needs a hexagonal layer; {self.layer.name} is not.")
+        return self
+
+    @staticmethod
+    def get_angle(boundary_vector: List[int]) -> float:
+        n, m = boundary_vector
+        return float(np.degrees(np.arccos((n * n + 4 * n * m + m * m) / (2 * (n * n + n * m + m * m)))))
+
+    @staticmethod
+    def get_sigma(boundary_vector: List[int]) -> int:
+        n, m = boundary_vector
+        sigma = n * n + n * m + m * m
+        return sigma // 3 if sigma % 3 == 0 else sigma
+
+    def get_period(self, boundary_vector: List[int]) -> float:
+        n, m = boundary_vector
+        return float(self.layer.lattice.a * np.sqrt(n * n + n * m + m * m))
+
+    def get_supercell_matrix(self, boundary_vector: List[int], number_of_periods_across: int = 1) -> List[List[int]]:
+        vectors = np.array(self.layer.lattice.vector_arrays)[:2, :2]
+        chiral_basis = np.array([[1, 0], [0, 1]] if vectors[0] @ vectors[1] > 0 else [[1, 0], [1, 1]])
+        n, m = boundary_vector
+        along = np.array([n, m]) @ chiral_basis
+        across = np.array([n + 2 * m, -2 * n - m]) // np.gcd(n + 2 * m, 2 * n + m) @ chiral_basis
+        across *= number_of_periods_across * int(np.sign(np.linalg.det([across, along])))
+        return [[*across.tolist(), 0], [*along.tolist(), 0], [0, 0, 1]]
+
+    @cached_property
+    def match_holders(self) -> List[SymmetricGrainBoundaryLinearMatchHolder]:
+        if self.target_angle is None:
+            raise ValueError("match_holders needs target_angle.")
+        vectors = [[n, m] for n in range(1, self.max_index + 1) for m in range(n) if np.gcd(n, m) == 1]
+        matches = [
+            vector for vector in vectors if abs(self.get_angle(vector) - self.target_angle) <= self.angle_tolerance
+        ]
+        matches.sort(key=self.get_sigma)
+        return [
+            SymmetricGrainBoundaryLinearMatchHolder(
+                match_id=match_id, boundary_vector=vector, sigma=self.get_sigma(vector), angle=self.get_angle(vector)
+            )
+            for match_id, vector in enumerate(matches)
+        ]

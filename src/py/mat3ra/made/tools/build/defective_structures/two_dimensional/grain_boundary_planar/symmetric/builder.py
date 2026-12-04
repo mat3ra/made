@@ -42,9 +42,3 @@ class SymmetricGrainBoundaryPlanarBuilder(MirrorStackBuilder):
         return filter_by_ids(
             grains, [grains.basis.elements.ids[second] for _, second in pairs], invert=True, reset_ids=True
         )
-
-    def _update_material_name(
-        self, material: MaterialWithBuildMetadata, configuration: SymmetricGrainBoundaryPlanarConfiguration
-    ) -> MaterialWithBuildMetadata:
-        material.name = f"{material.name}, Symmetric Grain Boundary"
-        return material
