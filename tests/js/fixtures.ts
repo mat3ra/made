@@ -147,38 +147,6 @@ const SiBasisWithIdGapHalfway: BasisSchema = {
     ...SiBasisWithIdGap,
     coordinates: [{ id: 2, value: [0.5, 0.5, 0.6] }],
 };
-const HBasisNearCellBoundary: BasisSchema = {
-    elements: [{ id: 0, value: "H" }],
-    coordinates: [{ id: 0, value: [0.95, 0.5, 0.5] }],
-    units: "crystal",
-};
-const HBasisAcrossCellBoundary: BasisSchema = {
-    ...HBasisNearCellBoundary,
-    coordinates: [{ id: 0, value: [1.05, 0.5, 0.5] }],
-};
-const HBasisAcrossCellBoundaryWrapped: BasisSchema = {
-    ...HBasisNearCellBoundary,
-    coordinates: [{ id: 0, value: [0.05, 0.5, 0.5] }],
-};
-const HBasisAtCellBoundary: BasisSchema = {
-    ...HBasisNearCellBoundary,
-    coordinates: [{ id: 0, value: [0, 0.5, 0.5] }],
-};
-const HBasisAcrossCellBoundaryCartesian: BasisSchema = {
-    ...HBasisAcrossCellBoundary,
-    units: "cartesian",
-};
-const HBasisAcrossCellBoundaryCartesianRepeated: BasisSchema = {
-    elements: [
-        { id: 0, value: "H" },
-        { id: 1, value: "H" },
-    ],
-    coordinates: [
-        { id: 0, value: [0.05, 0.5, 0.5] },
-        { id: 1, value: [1.05, 0.5, 0.5] },
-    ],
-    units: "cartesian",
-};
 const Si2BasisRepeatedWithLabelAndConstraint: BasisWithAtomicPropertiesSchema = {
     ...Si2BasisRepeated,
     atomic_properties: [
@@ -275,12 +243,6 @@ export {
     H2HInitial,
     H2HFinal,
     H2HImage,
-    HBasisNearCellBoundary,
-    HBasisAcrossCellBoundary,
-    HBasisAcrossCellBoundaryWrapped,
-    HBasisAtCellBoundary,
-    HBasisAcrossCellBoundaryCartesian,
-    HBasisAcrossCellBoundaryCartesianRepeated,
     Zr1H23Zr1H1,
     Graphene,
     NiHex,

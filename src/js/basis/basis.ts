@@ -156,9 +156,13 @@ export class Basis<S extends BasisConfig = BasisConfig> extends InMemoryEntity<B
             elements: this.elements,
             coordinates: this.isInCartesianUnits
                 ? this.coordinates
-                : this.coordinates.map(({ id, value }) => ({
+                : this.coordinates.map(({ id, value }, index) => ({
                       id,
-                      value: this._coordinates.toStandardCoordinate(value),
+                      // rounding can take a coordinate in [0, 1) to 1, stored as 0; one outside the cell is kept
+                      value: value.map((rounded, axis) => {
+                          const computed = this.coordinatesAsArray[index][axis];
+                          return computed >= 0 && computed < 1 ? rounded % 1 : rounded;
+                      }),
                   })),
             units: this.units,
         } as BasisEntitySchema<S>;

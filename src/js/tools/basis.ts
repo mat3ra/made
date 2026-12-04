@@ -20,10 +20,12 @@ function repeat<S extends BasisConfig>(basis: Basis<S>, repetitions: number[]): 
     let shiftJ = 0;
     let shiftK = 0;
 
-    // the original atoms and their copies are cloned from the same crystal basis, so both are stored alike
+    // clone original basis and convert it to crystal coordinates
+    const newBasis = basis.clone();
     const basisCloneInCrystalCoordinates = basis.clone();
+
+    newBasis.toCrystal();
     basisCloneInCrystalCoordinates.toCrystal();
-    const newBasis = basisCloneInCrystalCoordinates.clone();
 
     for (i = 1; i <= repetitions[0]; i += 1) {
         for (j = 1; j <= repetitions[1]; j += 1) {
@@ -66,7 +68,6 @@ function _linearInterpolation(
 /**
  * Returns a set of Bases for a crystal interpolated from initial to final crystal.
  *          Can be used to generate atomic configurations along a chemical reaction path, for example.
- *          Atoms move along the minimum-image path: by at most half a cell along each crystal axis.
  * @param initialBasis {Basis} Initial basis.
  * @param finalBasis {Basis} Final basis.
  * @param numberOfSteps{Number} Number of intermediate steps.
@@ -90,10 +91,7 @@ function interpolate<S extends BasisConfig>(
 
     const initialCoordinates = flatten(initialBasisCopy.coordinatesAsArray);
     const finalCoordinates = flatten(finalBasisCopy.coordinatesAsArray);
-    // minimum image, as Python minimum_image_distances: a stored final basis is wrapped into the cell
-    const delta = (ADD(finalCoordinates, MULT(initialCoordinates, -1)) as number[]).map(
-        (difference) => difference - Math.round(difference),
-    );
+    const delta = ADD(finalCoordinates, MULT(initialCoordinates, -1));
     const resultingListOfBases = [];
 
     for (let i = 1; i <= numberOfSteps; i++) {

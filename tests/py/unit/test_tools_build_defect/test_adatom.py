@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 from mat3ra.made.material import Material
 from mat3ra.made.tools.build import MaterialWithBuildMetadata
@@ -10,7 +11,7 @@ from mat3ra.made.tools.build.pristine_structures.two_dimensional.slab.helpers im
 from mat3ra.made.tools.build_components.operations.core.combinations.enums import AdatomPlacementMethodEnum
 from mat3ra.utils import assertion as assertion_utils
 from unit.fixtures.adatom import SLAB_Si_3_ADATOMS
-from unit.fixtures.bulk import BULK_Si_CONVENTIONAL
+from unit.fixtures.bulk import BULK_Pt, BULK_Si_CONVENTIONAL
 from unit.fixtures.slab import SI_CONVENTIONAL_SLAB_001
 from unit.utils import assert_two_entities_deep_almost_equal
 
@@ -82,3 +83,29 @@ def test_create_multiple_adatom_defects(crystal_config, adatom_dicts, placement_
     defects = create_multiple_adatom_defects(slab, defect_models, placement_method)
     defects.metadata.build = []
     assert_two_entities_deep_almost_equal(defects, expected_material_config)
+
+
+@pytest.mark.parametrize(
+    "crystal_config, adatom_dict, placement_method, expected_height",
+    [
+        (
+            BULK_Pt,
+            {"element": "O", "coordinate_2d": [5.0, 3.0], "distance_z": 1.8, "use_cartesian_coordinates": True},
+            AdatomPlacementMethodEnum.EXACT_COORDINATE.value,
+            1.8,
+        ),
+    ],
+)
+def test_create_multiple_adatom_defects_height(crystal_config, adatom_dict, placement_method, expected_height):
+    slab = create_slab(
+        crystal=Material.create(crystal_config),
+        miller_indices=(1, 1, 1),
+        number_of_layers=3,
+        vacuum=15.0,
+        xy_supercell_matrix=[[2, 0], [0, 2]],
+    )
+    defects = create_multiple_adatom_defects(slab, [AdatomDefectDict(**adatom_dict)], placement_method)
+    material = Material.create(defects.to_dict())
+    material.to_cartesian()
+    heights = np.array(material.coordinates_array)[:, 2]
+    assert heights[-1] - heights[:-1].max() == pytest.approx(expected_height, abs=1e-3)

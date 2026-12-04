@@ -115,19 +115,21 @@ describe("Basis", () => {
         expect(basis.coordinates).to.be.deep.almost.equal(AsGeBasis.coordinates);
     });
 
-    it("should store crystal coordinates wrapped into [0, 1)", () => {
+    it("should store a crystal coordinate rounded to 1 as 0 and keep one outside the cell", () => {
         const basis = new Basis({
             ...Si2Basis,
             coordinates: [
-                { id: 0, value: [0.25, 0.25, 0.25] },
-                { id: 1, value: [0, 0, 0.9999999999999999] },
+                { id: 0, value: [1.05, 0.25, 0.25] },
+                { id: 1, value: [0, 0, 0.9999999999] },
             ],
             units: "crystal",
         });
-        expect(basis.toJSON().coordinates).to.be.deep.equal([
-            { id: 0, value: [0.25, 0.25, 0.25] },
+        const storedCoordinates = [
+            { id: 0, value: [1.05, 0.25, 0.25] },
             { id: 1, value: [0, 0, 0] },
-        ]);
+        ];
+        expect(basis.toJSON().coordinates).to.be.deep.equal(storedCoordinates);
+        expect(basis.clone().coordinates).to.be.deep.equal(storedCoordinates);
     });
 
     it("should return coordinate by id", () => {
