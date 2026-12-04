@@ -224,11 +224,17 @@ def test_create_grain_boundary_planar_symmetric(
 
 
 @pytest.mark.parametrize(
-    "boundary_plane, rotation_axis, vacuum, number_of_periods_across",
-    [([3, 1, 0], [0, 0, 1], 10.0, 2), ([5, 2, 0], [0, 0, 1], 10.0, 10)],
+    "crystal_name, boundary_plane, rotation_axis, vacuum, number_of_periods_across",
+    [
+        ("Copper", [3, 1, 0], [0, 0, 1], 10.0, 2),
+        ("Copper", [5, 2, 0], [0, 0, 1], 10.0, 10),
+        ("Platinum", [3, 1, 0], [0, 0, 1], 10.0, 1),
+    ],
 )
-def test_create_grain_boundary_planar_symmetric_slab(boundary_plane, rotation_axis, vacuum, number_of_periods_across):
-    crystal = Material.create(COPPER)
+def test_create_grain_boundary_planar_symmetric_slab(
+    crystal_name, boundary_plane, rotation_axis, vacuum, number_of_periods_across
+):
+    crystal = Material.create(Materials.get_by_name_first_match(crystal_name))
     grain_boundary = create_grain_boundary_planar_symmetric(
         crystal, boundary_plane, rotation_axis, number_of_periods_across=number_of_periods_across
     )
@@ -328,6 +334,7 @@ def test_symmetric_grain_boundary_linear_analyzer(layer, target_angle, expected_
         (HEXAGONAL_BORON_NITRIDE, [2, 1], "5|8", "core"),
         (HEXAGONAL_BORON_NITRIDE, [1, 0], "5|7", "n·m"),
         (HEXAGONAL_BORON_NITRIDE, [2, 2], "5|7", "gcd"),
+        (HEXAGONAL_BORON_NITRIDE, [1, -1], "5|7", "n\\+m"),
         (HEXAGONAL_BORON_NITRIDE, [1, 1], "5|7", "0° tilt"),
         (Materials.get_by_name_first_match("Molybdenum Disulfide"), [2, 1], "5|7", "hexagonal layer"),
     ],

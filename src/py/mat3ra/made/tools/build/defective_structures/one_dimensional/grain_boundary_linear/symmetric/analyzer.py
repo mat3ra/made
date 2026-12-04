@@ -63,8 +63,8 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
     @model_validator(mode="after")
     def _resolve_number_of_periods_across(self):
         n, m = self.boundary_vector
-        if n * m == 0 or np.gcd(n, m) != 1:
-            raise ValueError(f"A boundary vector (n,m) needs n·m ≠ 0 and gcd(n,m) = 1; ({n},{m}) is not one.")
+        if n * m == 0 or n + m == 0 or np.gcd(n, m) != 1:
+            raise ValueError(f"A boundary vector (n,m) needs n·m·(n+m) ≠ 0 and gcd(n,m) = 1; ({n},{m}) is not one.")
         if n == m and self.core == GrainBoundaryCoreEnum.five_seven:
             raise ValueError(f"A 5|7 core needs n ≠ m: ({n},{m}) is a 0° tilt, which has no dislocations.")
         # Each grain keeps a row of atoms beyond the settled bands (two lattice constants of each line) to anchor them.

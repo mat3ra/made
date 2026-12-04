@@ -8,7 +8,8 @@ from mat3ra.esse.models.core.abstract.matrix_3x3 import Matrix3x3Schema
 from mat3ra.esse.models.materials_category_components.entities.auxiliary.two_dimensional.supercell_matrix_2d import (
     SupercellMatrix2DSchema,
 )
-from mat3ra.made.cell.conventional_cell import PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS
+from mat3ra.made.cell.conventional_cell import PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS, UNIT_MATRIX
+from mat3ra.made.cell.primitive_cell import PRIMITIVE_CELLS
 from mat3ra.made.material import Material
 from mat3ra.made.tools.build.pristine_structures.two_dimensional.slab.configuration import SlabConfiguration
 from pydantic import model_validator
@@ -118,12 +119,19 @@ class SymmetricGrainBoundaryPlanarAnalyzer(InMemoryEntityPydantic):
         steps = sorted(range(-self.max_index, self.max_index + 1), key=lambda step: (abs(step), step < 0))
         return np.array([direction for direction in itertools.product(steps, repeat=3) if any(direction)])
 
+    @cached_property
+    def conventional_cell_multiplier(self) -> List[List[int]]:
+        lattice = self.crystal.lattice
+        primitive_cell = PRIMITIVE_CELLS[lattice.type_value](lattice.conventional_lattice_parameters)
+        primitive_shaped = lattice.is_rotation_of(primitive_cell)
+        return PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS[lattice.type_value] if primitive_shaped else UNIT_MATRIX
+
     def get_lattice_vector(self, direction: List[int]) -> np.ndarray:
         """
         The shortest lattice vector along a direction of the conventional cell, in the crystal's own cell: in FCC and
         BCC a conventional [uvw] can be twice a lattice vector, which would double the supercell.
         """
-        steps = np.array(direction) @ PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS[self.crystal.lattice.type_value]
+        steps = np.array(direction) @ self.conventional_cell_multiplier
         return steps // np.gcd.reduce(steps)
 
     def get_in_plane_axis(self, boundary_plane: List[int]) -> np.ndarray:
