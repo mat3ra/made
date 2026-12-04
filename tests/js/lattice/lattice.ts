@@ -45,17 +45,6 @@ describe("Lattice", () => {
         });
     });
 
-    it("should serialize the vectors of the serialized lattice parameters", () => {
-        const json = new Lattice({
-            ...Lattice.defaultConfig,
-            type: "MCL",
-            a: 5.1505123456,
-            c: 5.3173014444,
-            beta: 99.67453333,
-        }).toJSON();
-        expect(json.vectors).to.deep.equal(new Lattice(json).vectors.toJSON());
-    });
-
     it("should return lattice type", () => {
         const lattice = new Lattice(Silicon.lattice as LatticeSchema);
         expect(lattice.typeExtended).to.be.equal("FCC");

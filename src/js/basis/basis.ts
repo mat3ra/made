@@ -2,7 +2,6 @@
 import { getElectronegativity, getElementAtomicRadius } from "@exabyte-io/periodic-table.js";
 import { ArrayWithIds } from "@mat3ra/code";
 import { InMemoryEntity } from "@mat3ra/code/dist/js/entity";
-import { math } from "@mat3ra/code/dist/js/math";
 import {
     BaseInMemoryEntitySchema,
     BasisSchema,
@@ -155,13 +154,7 @@ export class Basis<S extends BasisConfig = BasisConfig> extends InMemoryEntity<B
         return {
             ...super.toJSON(exclude),
             elements: this.elements,
-            coordinates: this.isInCartesianUnits
-                ? this.coordinates
-                : this.coordinates.map(({ id, value }) => ({
-                      id,
-                      // 1 is the same site as 0 in this cell; any other out-of-cell value is a builder's placement
-                      value: value.map((rounded) => (rounded === 1 ? 0 : rounded)),
-                  })),
+            coordinates: this.coordinates,
             units: this.units,
         } as BasisEntitySchema<S>;
     }
@@ -244,10 +237,8 @@ export class Basis<S extends BasisConfig = BasisConfig> extends InMemoryEntity<B
 
     toStandardRepresentation() {
         this.toCrystal();
-        const { precision, roundingMethod } = this._coordinates.roundingOptions;
-        const round = (x: number) => math.roundCustom(x, precision, roundingMethod);
         this._coordinates.mapArrayInPlace(
-            (point) => point.map((x) => round(Utils.math.mod(round(x), 0))) as Coordinate3DSchema,
+            (point) => point.map((x) => Utils.math.mod(x, 0)) as Coordinate3DSchema,
         );
     }
 

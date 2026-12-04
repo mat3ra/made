@@ -1,3 +1,4 @@
+import json
 import math
 from typing import List, Optional
 
@@ -15,11 +16,10 @@ from pydantic import BaseModel, field_serializer
 from .cell import Cell
 from .cell.conventional_cell import PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS
 from .cell.primitive_cell import PRIMITIVE_CELLS
-from .data_helper import CONSTANTS
+from .data_helper import DATA_DIR
 
 COORDINATE_TOLERANCE = 6
-LATTICE_LENGTHS_PRECISION = CONSTANTS["precision"]["latticeLengths"]
-LATTICE_ANGLES_PRECISION = CONSTANTS["precision"]["latticeAngles"]
+PRECISION = json.loads((DATA_DIR / "constants.json").read_text())["precision"]
 
 
 def cell_distances(vectors: np.ndarray) -> np.ndarray:
@@ -61,15 +61,12 @@ class Lattice(RoundNumericValuesMixin, LatticeSchemaVectorless, InMemoryEntityPy
 
     @field_serializer("a", "b", "c")
     def serialize_length(self, value: float) -> float:
-        """
-        Lattice parameters (lengths here, angles below) are rounded when serialized, as coordinates are, and kept at
-        full precision in memory: one rounding, at the end.
-        """
-        return self.round_array_or_number(value, LATTICE_LENGTHS_PRECISION)
+        """Rounded when saved, as RoundedValueWithId rounds a value; memory keeps the computed number."""
+        return self.round_array_or_number(value, PRECISION["latticeLengths"])
 
     @field_serializer("alpha", "beta", "gamma")
     def serialize_angle(self, value: float) -> float:
-        return self.round_array_or_number(value, LATTICE_ANGLES_PRECISION)
+        return self.round_array_or_number(value, PRECISION["latticeAngles"])
 
     @property
     def vectors(self) -> LatticeVectors:

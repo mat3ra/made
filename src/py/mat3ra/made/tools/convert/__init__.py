@@ -41,24 +41,38 @@ def to_pymatgen(material_or_material_data: Union[Material, Dict[str, Any]]) -> P
     Returns:
         Structure: A pymatgen Structure object.
     """
-    material = Material.create_from_config_or_class_instance(material_or_material_data)
-    lattice = PymatgenLattice(material.lattice.vector_arrays_rounded)
+    material_data = material_or_material_data
 
-    basis = material.basis.clone()
-    basis.to_standard_representation()
+    if isinstance(material_or_material_data, Material):
+        material_data = material_or_material_data.to_dict()
+
+    lattice_params = material_data["lattice"]
+    lattice = PymatgenLattice.from_parameters(
+        a=lattice_params["a"],
+        b=lattice_params["b"],
+        c=lattice_params["c"],
+        alpha=lattice_params["alpha"],
+        beta=lattice_params["beta"],
+        gamma=lattice_params["gamma"],
+    )
+
+    basis = Basis(**material_data["basis"])
     elements = basis.elements.values
     coordinates = basis.coordinates.values
     labels = []
     if basis.labels.values:
         labels_in_atom_order = basis.labels.to_padded_array_of_values(basis.elements.ids, UNLABELED_ATOM_LABEL)
         labels = [str(label) for label in labels_in_atom_order]
+    coords_are_cartesian = basis.is_in_cartesian_units
 
     if "labels" in inspect.signature(PymatgenStructure.__init__).parameters:
-        structure = PymatgenStructure(lattice, elements, coordinates, labels=labels)
+        structure = PymatgenStructure(
+            lattice, elements, coordinates, coords_are_cartesian=coords_are_cartesian, labels=labels
+        )
     else:
         # Passing labels does not work for pymatgen `2023.6.23` supporting py3.8
         print(f"labels: {labels}. Not passing labels to pymatgen.")
-        structure = PymatgenStructure(lattice, elements, coordinates)
+        structure = PymatgenStructure(lattice, elements, coordinates, coords_are_cartesian=coords_are_cartesian)
 
     return structure
 
@@ -85,12 +99,12 @@ def from_pymatgen(structure: Union[PymatgenStructure, PymatgenInterface]) -> Dic
     }
 
     lattice = {
-        "a": structure.lattice.a,
-        "b": structure.lattice.b,
-        "c": structure.lattice.c,
-        "alpha": structure.lattice.alpha,
-        "beta": structure.lattice.beta,
-        "gamma": structure.lattice.gamma,
+        "a": __round__(structure.lattice.a),
+        "b": __round__(structure.lattice.b),
+        "c": __round__(structure.lattice.c),
+        "alpha": __round__(structure.lattice.alpha),
+        "beta": __round__(structure.lattice.beta),
+        "gamma": __round__(structure.lattice.gamma),
         "units": {"length": "angstrom", "angle": "degree"},
         "type": "TRI",
         "vectors": {
@@ -188,7 +202,7 @@ def to_ase(material_or_material_data: Union[Material, Dict[str, Any]]) -> ASEAto
         material_config = material_or_material_data.to_dict()
     else:
         material_config = material_or_material_data
-    structure = to_pymatgen(material_or_material_data)
+    structure = to_pymatgen(material_config)
     atoms = PymatgenAseAtomsAdaptor.get_atoms(structure)
 
     basis = Basis(**material_config["basis"])

@@ -114,13 +114,6 @@ def test_material_to_cartesian_to_crystal_repeated():
     assert_two_entities_deep_almost_equal(material, Material.__default_config__)
 
 
-def test_material_to_dict_cartesian():
-    material = Material.create_default()
-    material.to_cartesian()
-    material.basis.coordinates.values[1] = [1.0, 1.0, 1.0]
-    assert material.to_dict()["basis"]["coordinates"][1]["value"] == [1.0, 1.0, 1.0]
-
-
 def test_basis_to_json():
     material = Material.create_default()
     basis = material.basis
@@ -315,16 +308,6 @@ def test_calculate_hash_coordinate_rounding(coordinate, equivalent_coordinate):
     material.set_coordinates([[coordinate, 0.0, 0.0], [0.25, 0.25, 0.25]])
     reference.set_coordinates([[equivalent_coordinate, 0.0, 0.0], [0.25, 0.25, 0.25]])
     assert material.hash == reference.hash
-
-
-@pytest.mark.parametrize(
-    "coordinate, standard_coordinate",
-    [([-1e-10, -0.0, 1.0], [0.0, 0.0, 0.0]), ([0.9999999996, -0.3, 1.234], [0.0, 0.7, 0.234])],
-)
-def test_to_standard_coordinate(coordinate, standard_coordinate):
-    # Compared as strings: -0.0 == 0.0 is true, but the stored text differs.
-    assert str(Coordinates.to_standard_coordinate(coordinate)) == str(standard_coordinate)
-    assert str(Coordinates.to_standard_coordinate(standard_coordinate)) == str(standard_coordinate)
 
 
 def test_model_dump_includes_hashes():

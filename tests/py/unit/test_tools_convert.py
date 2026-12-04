@@ -19,8 +19,6 @@ from .fixtures.bulk import (
     BULK_FeSe_WITH_ID_GAP,
     BULK_FeSe_WITH_LABELS,
     BULK_FeSe_WITH_LABELS_WITH_ZERO,
-    BULK_Hf2O_MCL,
-    BULK_Si_PRIMITIVE,
 )
 from .fixtures.interface.zsl import GRAPHENE_NICKEL_INTERFACE_AXIS_CONSTRAINED, GRAPHENE_NICKEL_INTERFACE_CONSTRAINED
 from .fixtures.monolayer import GRAPHENE
@@ -37,30 +35,11 @@ PYMATGEN_STRUCTURE = Structure(PYMATGEN_LATTICE, ["Si", "Si"], [[0, 0, 0], [0.75
 PYMATGEN_STRUCTURE_WITH_CIF_LABELS = Structure(
     PYMATGEN_LATTICE, ["Si", "Si"], [[0, 0, 0], [0.75, 0.5, 0.75]], labels=["Si1", "Si2"]
 )
-# Si mp-149's standard primitive as spglib returns it: one coordinate one ulp below 1
-PYMATGEN_STRUCTURE_Si_PRIMITIVE = Structure(
-    Lattice.from_parameters(a=3.849279, b=3.849279, c=3.849279, alpha=60, beta=60, gamma=60),
-    ["Si", "Si"],
-    [[0.25, 0.25, 0.25], [0.0, 0.0, 0.9999999999999999]],
-)
 
 POSCAR_CONTENT = """Si2
 1.0
    3.3489202364344242    0.0000000000000000    1.9335000000000004
    1.1163067454781415    3.1573922784475164    1.9335000000000004
-   0.0000000000000000    0.0000000000000000    3.8670000000000000
-Si
-2
-direct
-   0.0000000000000000    0.0000000000000000    0.0000000000000000 Si
-   0.2500000000000000    0.2500000000000000    0.2500000000000000 Si
-"""
-
-# to_poscar writes the lattice vectors rounded to 9 decimals.
-POSCAR_CONTENT_STORED = """Si2
-1.0
-   3.3489202360000001    0.0000000000000000    1.9335000000000000
-   1.1163067449999999    3.1573922780000001    1.9335000000000000
    0.0000000000000000    0.0000000000000000    3.8670000000000000
 Si
 2
@@ -116,56 +95,26 @@ def test_to_pymatgen(
 @pytest.mark.parametrize("structure", [PYMATGEN_STRUCTURE, PYMATGEN_STRUCTURE_WITH_CIF_LABELS])
 def test_from_pymatgen(structure):
     material_data = from_pymatgen(structure)
-    converted_material = Material.create(material_data)
-    assert converted_material.lattice.a == 3.84
-    assert converted_material.lattice.alpha == 120
+    assert material_data["lattice"]["a"] == 3.84
+    assert material_data["lattice"]["alpha"] == 120
     assert material_data["basis"]["elements"] == [{"id": 0, "value": "Si"}, {"id": 1, "value": "Si"}]
     assert Basis(**material_data["basis"]).labels.to_dict() == []
 
+    converted_material = Material.create(material_data)
     default_material = Material.create_default()
     assertion_utils.assert_deep_almost_equal(converted_material, default_material)
-
-
-@pytest.mark.parametrize(
-    "structure, expected_coordinates",
-    [
-        (
-            PYMATGEN_STRUCTURE_Si_PRIMITIVE,
-            [{"id": 0, "value": [0.25, 0.25, 0.25]}, {"id": 1, "value": [0.0, 0.0, 0.0]}],
-        ),
-        (
-            Structure(PYMATGEN_LATTICE, ["Si", "Si"], [[0, 0, 0], [0.0, 0.0, 1.05]]),
-            [{"id": 0, "value": [0.0, 0.0, 0.0]}, {"id": 1, "value": [0.0, 0.0, 1.05]}],
-        ),
-    ],
-)
-def test_from_pymatgen_coordinates(structure, expected_coordinates):
-    assert Material(**from_pymatgen(structure)).to_dict()["basis"]["coordinates"] == expected_coordinates
-
-
-@pytest.mark.parametrize(
-    "material_config, expected_lattice_parameters",
-    [
-        (BULK_Si_PRIMITIVE, [3.867, 3.867, 3.867, 60.0, 60.0, 60.0]),
-        (GRAPHENE, [2.467291, 2.467291, 20.0, 90.0, 90.0, 120.0]),
-        (BULK_Hf2O_MCL, [5.142319, 5.195148, 5.326038, 90.0, 99.6745, 90.0]),
-    ],
-)
-def test_from_pymatgen_lattice_parameters(material_config, expected_lattice_parameters):
-    lattice = Material.create(from_pymatgen(to_pymatgen(Material.create(material_config)))).lattice.to_dict()
-    assert [lattice[name] for name in ["a", "b", "c", "alpha", "beta", "gamma"]] == expected_lattice_parameters
 
 
 def test_to_poscar():
     material = Material.create_default()
     poscar = to_poscar(material)
-    assert poscar == POSCAR_CONTENT_STORED
+    assert poscar == POSCAR_CONTENT
 
 
 def test_from_poscar():
-    lattice = Material.create(from_poscar(POSCAR_CONTENT)).lattice
-    assert lattice.a == 3.867
-    assert lattice.alpha == 60
+    material_data = from_poscar(POSCAR_CONTENT)
+    assert material_data["lattice"]["a"] == 3.867
+    assert material_data["lattice"]["alpha"] == 60
 
 
 @pytest.mark.parametrize(
@@ -224,7 +173,7 @@ def test_from_ase(
     if expected_lattice_a is not None:
         assertion_utils.assert_almost_equal_numbers(material_data["lattice"]["a"], expected_lattice_a, atol=1e-4)
     if expected_lattice_alpha is not None:
-        assert Material.create(material_data).lattice.alpha == expected_lattice_alpha
+        assert material_data["lattice"]["alpha"] == expected_lattice_alpha
     assert Basis(**material_data["basis"]).labels.to_dict() == expected_labels
     assert material_data["isNonPeriodic"] == expected_is_non_periodic
     if expected_lattice_type is not None:

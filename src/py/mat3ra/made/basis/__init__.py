@@ -14,7 +14,7 @@ from mat3ra.made.basis.atomic_properties import AtomicProperties
 from mat3ra.made.basis.coordinates import Coordinates
 from mat3ra.made.cell import Cell
 from mat3ra.utils.rounding import round_custom
-from pydantic import Field, field_serializer
+from pydantic import Field
 from scipy.spatial import cKDTree
 
 
@@ -60,21 +60,6 @@ class Basis(BasisWithAtomicPropertiesSchema, InMemoryEntityPydantic):
     def __init__(self, *args: Any, **kwargs: Any):
         kwargs = self.__convert_kwargs__(**kwargs)
         super().__init__(*args, **kwargs)
-
-    @field_serializer("coordinates")
-    def serialize_coordinates(self, coordinates: Coordinates) -> List[Dict[str, Any]]:
-        """
-        Crystal coordinates are stored rounded; one that rounds to 1 is the same site as 0 in that cell and is stored
-        as 0, any other value outside the cell is a builder's placement and is kept. Cartesian coordinates are stored
-        rounded.
-        """
-        stored_coordinates = coordinates.to_dict()
-        if self.is_in_crystal_units:
-            for stored_coordinate in stored_coordinates:
-                stored_coordinate["value"] = [
-                    0.0 if rounded == 1 else rounded for rounded in stored_coordinate["value"]
-                ]
-        return stored_coordinates
 
     @property
     def coordinates_as_kdtree(self):
@@ -126,25 +111,22 @@ class Basis(BasisWithAtomicPropertiesSchema, InMemoryEntityPydantic):
     def hash_string(self) -> str:
         """
         Mirrors JS Basis.hashString (getAsSortedString in crystal units).
-        Takes the standard representation, rounds each coordinate with round_custom and wraps again, as JS
-        getAsSortedString does, then builds sorted atom strings.
+        Converts to crystal, takes each coordinate as stored (wrapped into [0, 1), rounded to the coordinates'
+        precision), rounds it with round_custom and wraps again, as JS getAsSortedString does, then builds sorted
+        atom strings.
         """
-        standard_basis = self.clone()
-        standard_basis.to_standard_representation()
+        original_is_in_cartesian = self.is_in_cartesian_units
+        self.to_crystal()
         labels_map = {lbl["id"]: str(lbl["value"]) for lbl in self.labels.to_dict()}
         parts = []
-        for elem, coord in zip(standard_basis.elements.to_dict(), standard_basis.coordinates.to_dict()):
+        for elem, coord in zip(self.elements.to_dict(), self.coordinates.to_dict()):
             label = labels_map.get(elem["id"], "")
-            rounded = [f"{round_custom(value, HASH_TOLERANCE) % 1:g}" for value in coord["value"]]
+            stored = self.coordinates.round_array_or_number([value % 1 for value in coord["value"]])
+            rounded = [f"{round_custom(value, HASH_TOLERANCE) % 1:g}" for value in stored]
             parts.append(f"{elem['value']}{label} {','.join(rounded)}")
+        if original_is_in_cartesian:
+            self.to_cartesian()
         return ";".join(sorted(parts)) + ";"
-
-    def to_standard_representation(self):
-        """
-        Crystal coordinates, each a standard coordinate, as JS Basis.toStandardRepresentation.
-        """
-        self.to_crystal()
-        self.coordinates.map_array_in_place(Coordinates.to_standard_coordinate)
 
     @property
     def is_in_crystal_units(self):

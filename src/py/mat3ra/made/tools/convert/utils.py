@@ -2,7 +2,7 @@ import json
 from typing import Any, Dict, List, Optional, Union
 
 import numpy as np
-from mat3ra.made.data_helper import CONSTANTS
+from mat3ra.made.data_helper import DATA_DIR
 from mat3ra.made.utils import get_center_of_coordinates, map_array_to_array_with_id_value
 from mat3ra.utils.object import NumpyNDArrayRoundEncoder
 from scipy.spatial.distance import pdist
@@ -10,9 +10,13 @@ from scipy.spatial.distance import pdist
 from ..third_party import ASEAtoms, ASEFixAtoms, ASEFixCartesian, PymatgenInterface, PymatgenStructure
 from .interface_parts_enum import INTERFACE_LABELS_MAP
 
-DEFAULT_NON_PERIODIC_MIN_LATTICE_SIZE = CONSTANTS["molecule"]["nonPeriodicMinimumLatticeSize"]
-DIATOMIC_LATTICE_PADDING_FACTOR = CONSTANTS["molecule"]["diatomicLatticePaddingFactor"]
-MOLECULAR_LATTICE_PADDING_FACTOR = CONSTANTS["molecule"]["molecularLatticePaddingFactor"]
+_CONSTANTS_FILE = DATA_DIR / "constants.json"
+with open(_CONSTANTS_FILE) as _f:
+    _CONSTANTS = json.load(_f)
+
+DEFAULT_NON_PERIODIC_MIN_LATTICE_SIZE = _CONSTANTS["molecule"]["nonPeriodicMinimumLatticeSize"]
+DIATOMIC_LATTICE_PADDING_FACTOR = _CONSTANTS["molecule"]["diatomicLatticePaddingFactor"]
+MOLECULAR_LATTICE_PADDING_FACTOR = _CONSTANTS["molecule"]["molecularLatticePaddingFactor"]
 # Label of an atom without a label, in ASE tags and pymatgen site labels (0 is a real label)
 UNLABELED_ATOM_LABEL = -1
 
