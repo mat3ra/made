@@ -132,7 +132,11 @@ def test_from_pymatgen(structure):
         (
             PYMATGEN_STRUCTURE_Si_PRIMITIVE,
             [{"id": 0, "value": [0.25, 0.25, 0.25]}, {"id": 1, "value": [0.0, 0.0, 0.0]}],
-        )
+        ),
+        (
+            Structure(PYMATGEN_LATTICE, ["Si", "Si"], [[0, 0, 0], [0.0, 0.0, 1.05]]),
+            [{"id": 0, "value": [0.0, 0.0, 0.0]}, {"id": 1, "value": [0.0, 0.0, 1.05]}],
+        ),
     ],
 )
 def test_from_pymatgen_coordinates(structure, expected_coordinates):

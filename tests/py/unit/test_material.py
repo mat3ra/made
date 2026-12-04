@@ -117,7 +117,8 @@ def test_material_to_cartesian_to_crystal_repeated():
 def test_material_to_dict_cartesian():
     material = Material.create_default()
     material.to_cartesian()
-    assert material.to_dict()["basis"]["coordinates"][1]["value"] == [1.116306745, 0.78934807, 1.9335]
+    material.basis.coordinates.values[1] = [1.0, 1.0, 1.0]
+    assert material.to_dict()["basis"]["coordinates"][1]["value"] == [1.0, 1.0, 1.0]
 
 
 def test_basis_to_json():

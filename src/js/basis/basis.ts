@@ -159,7 +159,7 @@ export class Basis<S extends BasisConfig = BasisConfig> extends InMemoryEntity<B
                 ? this.coordinates
                 : this.coordinates.map(({ id, value }) => ({
                       id,
-                      // rounding can take a coordinate just below 1 to 1, stored as 0; one further out is kept
+                      // 1 is the same site as 0 in this cell; any other out-of-cell value is a builder's placement
                       value: value.map((rounded) => (rounded === 1 ? 0 : rounded)),
                   })),
             units: this.units,

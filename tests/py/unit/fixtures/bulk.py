@@ -13,7 +13,6 @@ BULK_Ni_PRIMITIVE = Materials.get_by_name_first_match("Nickel")
 BULK_GRAPHENE = Materials.get_by_name_first_match("Graphene")
 BULK_Cu = Materials.get_by_name_first_match("Copper")
 BULK_FeSe = Materials.get_by_name_first_match("FeSe")
-BULK_Pt = Materials.get_by_name_first_match("Platinum")
 BULK_FeSe_LABELS = [{"id": 0, "value": 1}, {"id": 1, "value": 2}]
 BULK_FeSe_WITH_LABELS = {
     **BULK_FeSe,

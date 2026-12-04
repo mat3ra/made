@@ -64,8 +64,9 @@ class Basis(BasisWithAtomicPropertiesSchema, InMemoryEntityPydantic):
     @field_serializer("coordinates")
     def serialize_coordinates(self, coordinates: Coordinates) -> List[Dict[str, Any]]:
         """
-        Crystal coordinates are stored rounded, and one that rounds to 1 is stored as 0; one further outside the cell is
-        where a builder put it and is kept. Cartesian coordinates are stored rounded. Memory keeps them as computed.
+        Crystal coordinates are stored rounded; one that rounds to 1 is the same site as 0 in that cell and is stored
+        as 0, any other value outside the cell is a builder's placement and is kept. Cartesian coordinates are stored
+        rounded.
         """
         stored_coordinates = coordinates.to_dict()
         if self.is_in_crystal_units:
