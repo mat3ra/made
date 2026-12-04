@@ -80,8 +80,18 @@ export class Lattice extends InMemoryEntity<LatticeEntitySchema> implements Latt
     units: LatticeSchema["units"];
 
     constructor(config: LatticeSchema = Lattice.defaultConfig) {
-        super(config);
-        const { a, b, c, alpha, beta, gamma, units, type } = config;
+        const { latticeLengths, latticeAngles } = PRECISION_MAP;
+        const roundedConfig = {
+            ...config,
+            a: Utils.math.roundCustom(config.a, latticeLengths),
+            b: Utils.math.roundCustom(config.b, latticeLengths),
+            c: Utils.math.roundCustom(config.c, latticeLengths),
+            alpha: Utils.math.roundCustom(config.alpha, latticeAngles),
+            beta: Utils.math.roundCustom(config.beta, latticeAngles),
+            gamma: Utils.math.roundCustom(config.gamma, latticeAngles),
+        };
+        super(roundedConfig);
+        const { a, b, c, alpha, beta, gamma, units, type } = roundedConfig;
         this.a = a;
         this.b = b;
         this.c = c;
@@ -375,15 +385,8 @@ export class Lattice extends InMemoryEntity<LatticeEntitySchema> implements Latt
     }
 
     toJSON(exclude: (keyof LatticeSchema)[] = []): LatticeSchema {
-        const { latticeLengths, latticeAngles } = PRECISION_MAP;
         return {
             ...super.toJSON(exclude),
-            a: Utils.math.roundCustom(this.a, latticeLengths),
-            b: Utils.math.roundCustom(this.b, latticeLengths),
-            c: Utils.math.roundCustom(this.c, latticeLengths),
-            alpha: Utils.math.roundCustom(this.alpha, latticeAngles),
-            beta: Utils.math.roundCustom(this.beta, latticeAngles),
-            gamma: Utils.math.roundCustom(this.gamma, latticeAngles),
             vectors: this.vectors.toJSON(),
         };
     }

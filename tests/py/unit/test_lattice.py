@@ -66,8 +66,9 @@ LATTICE_PARAMETERS_MCL = {"a": 5.150512, "b": 5.211634, "c": 5.317301, "alpha": 
 
 
 @pytest.mark.parametrize("lattice_parameters", [LATTICE_PARAMETERS_FCC, LATTICE_PARAMETERS_HEX, LATTICE_PARAMETERS_MCL])
-def test_to_dict(lattice_parameters):
+def test_from_vectors_array(lattice_parameters):
     lattice = Lattice.from_vectors_array(Lattice(**lattice_parameters).calculate_vectors())
+    assert {key: getattr(lattice, key) for key in lattice_parameters} == lattice_parameters
     assertion_utils.assert_deep_almost_equal(
         lattice_parameters, lattice.to_dict(exclude=["units", "type"]), rtol=0, atol=0
     )

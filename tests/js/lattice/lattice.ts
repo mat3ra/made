@@ -35,13 +35,22 @@ describe("Lattice", () => {
         { type: "HEX", a: 2.46, b: 2.46, c: 6.7, alpha: 90, beta: 90, gamma: 120 },
         { type: "MCL", a: 5.150512, b: 5.211634, c: 5.317301, alpha: 90, beta: 99.6745, gamma: 90 },
     ].forEach(({ type, ...latticeParameters }) => {
-        it(`should serialize the ${type} lattice parameters it was built from`, () => {
+        it(`should hold and serialize the ${type} lattice parameters it was built from`, () => {
             const vectors = new Lattice({
                 ...Lattice.defaultConfig,
                 ...latticeParameters,
             }).calculateVectors();
-            const { a, b, c, alpha, beta, gamma } = Lattice.fromVectorsArray(vectors).toJSON();
+            const lattice = Lattice.fromVectorsArray(vectors);
+            const { a, b, c, alpha, beta, gamma } = lattice.toJSON();
             expect({ a, b, c, alpha, beta, gamma }).to.deep.equal(latticeParameters);
+            expect({
+                a: lattice.a,
+                b: lattice.b,
+                c: lattice.c,
+                alpha: lattice.alpha,
+                beta: lattice.beta,
+                gamma: lattice.gamma,
+            }).to.deep.equal(latticeParameters);
         });
     });
 

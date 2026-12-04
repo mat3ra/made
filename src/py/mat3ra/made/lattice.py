@@ -11,7 +11,7 @@ from mat3ra.esse.models.properties_directory.structural.lattice import (
     LatticeUnitsSchema,
 )
 from mat3ra.utils.mixins import RoundNumericValuesMixin
-from pydantic import BaseModel, field_serializer
+from pydantic import BaseModel, field_validator
 
 from .cell import Cell
 from .cell.conventional_cell import PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS
@@ -59,14 +59,16 @@ class Lattice(RoundNumericValuesMixin, LatticeSchemaVectorless, InMemoryEntityPy
     beta: float = alpha
     gamma: float = alpha
 
-    @field_serializer("a", "b", "c")
-    def serialize_length(self, value: float) -> float:
-        """Rounded when saved, as RoundedValueWithId rounds a value; memory keeps the computed number."""
-        return self.round_array_or_number(value, PRECISION["latticeLengths"])
+    @field_validator("a", "b", "c")
+    @classmethod
+    def round_length(cls, value: float) -> float:
+        """The six numbers are rounded when a lattice is created, so every later read returns the same values."""
+        return cls.round_array_or_number(value, PRECISION["latticeLengths"])
 
-    @field_serializer("alpha", "beta", "gamma")
-    def serialize_angle(self, value: float) -> float:
-        return self.round_array_or_number(value, PRECISION["latticeAngles"])
+    @field_validator("alpha", "beta", "gamma")
+    @classmethod
+    def round_angle(cls, value: float) -> float:
+        return cls.round_array_or_number(value, PRECISION["latticeAngles"])
 
     @property
     def vectors(self) -> LatticeVectors:
