@@ -26,6 +26,10 @@ class SymmetricGrainBoundaryPlanarBuilder(MirrorStackBuilder):
 
     _ConfigurationType = SymmetricGrainBoundaryPlanarConfiguration
 
+    @property
+    def name_suffix(self) -> str:
+        return "Symmetric Grain Boundary"
+
     def _stack_grains(
         self, grain: Material, mirrored_grain: Material, configuration: SymmetricGrainBoundaryPlanarConfiguration
     ) -> MaterialWithBuildMetadata:

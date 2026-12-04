@@ -13,6 +13,7 @@ from mat3ra.made.material import Material
 from mat3ra.made.tools.build.pristine_structures.two_dimensional.slab.configuration import SlabConfiguration
 from pydantic import model_validator
 
+from ..rings import get_columns
 from .utils.holders import MatchedSubstrateFilmConfigurationHolder
 from .zsl import ZSLInterfaceAnalyzer
 
@@ -118,6 +119,10 @@ class SymmetricGrainBoundaryPlanarAnalyzer(InMemoryEntityPydantic):
         return np.array([direction for direction in itertools.product(steps, repeat=3) if any(direction)])
 
     def get_lattice_vector(self, direction: List[int]) -> np.ndarray:
+        """
+        The shortest lattice vector along a direction of the conventional cell, in the crystal's own cell: in FCC and
+        BCC a conventional [uvw] can be twice a lattice vector, which would double the supercell.
+        """
         steps = np.array(direction) @ PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS[self.crystal.lattice.type_value]
         return steps // np.gcd.reduce(steps)
 
@@ -140,6 +145,10 @@ class SymmetricGrainBoundaryPlanarAnalyzer(InMemoryEntityPydantic):
         return sigma
 
     def get_tilt_angle(self, boundary_plane: List[int], rotation_axis: List[int]) -> float:
+        """
+        Measured from the shortest index direction ⟂ axis ([100] about [001], [001] about [1-10]), not from the
+        shortest lattice vector (½[110] about [1-10] in FCC): this is the convention of Tschopp's tables.
+        """
         perpendicular = self.directions[self.directions @ rotation_axis == 0]
         lengths_squared = (perpendicular**2).sum(axis=1)
         shortest = perpendicular[lengths_squared == lengths_squared.min()]
@@ -169,7 +178,7 @@ class SymmetricGrainBoundaryLinearAnalyzer(InMemoryEntityPydantic):
     """
     Symmetric tilt grain boundary lines (n,m)|(m,n) of a hexagonal layer, (n,m) in the chiral basis (a, a + b at 60°).
     cos θ = (n²+4nm+m²) / 2N, period a√N, Σ = N (divided by 3 if divisible), N = n²+nm+m². θ counts the lattice, not
-    the species: h-BN (3,1) is 32.20°. match_holders: the (n,m), 0 ≤ m < n ≤ max_index, within angle_tolerance of
+    the species: h-BN (3,1) is 32.20°. match_holders: the (n,m), 0 < m < n ≤ max_index, within angle_tolerance of
     target_angle (degrees), smallest Σ first.
     """
 
@@ -180,7 +189,9 @@ class SymmetricGrainBoundaryLinearAnalyzer(InMemoryEntityPydantic):
 
     @model_validator(mode="after")
     def _refuse_non_hexagonal(self):
-        if self.layer.lattice.type_value != "HEX":
+        # One honeycomb seen from above: two columns of one element each, which a bulk stack of layers is not.
+        column_elements = set(zip(get_columns(self.layer)[1].tolist(), self.layer.basis.elements.values))
+        if self.layer.lattice.type_value != "HEX" or len(column_elements) != 2:
             raise ValueError(f"A symmetric linear grain boundary needs a hexagonal layer; {self.layer.name} is not.")
         return self
 
@@ -194,6 +205,10 @@ class SymmetricGrainBoundaryLinearAnalyzer(InMemoryEntityPydantic):
         n, m = boundary_vector
         sigma = n * n + n * m + m * m
         return sigma // 3 if sigma % 3 == 0 else sigma
+
+    @staticmethod
+    def get_bond_length(layer: Material) -> float:
+        return float(layer.lattice.a / np.sqrt(3))
 
     def get_period(self, boundary_vector: List[int]) -> float:
         n, m = boundary_vector
@@ -212,7 +227,7 @@ class SymmetricGrainBoundaryLinearAnalyzer(InMemoryEntityPydantic):
     def match_holders(self) -> List[SymmetricGrainBoundaryMatchHolder]:
         if self.target_angle is None:
             raise ValueError("match_holders needs target_angle.")
-        vectors = [[n, m] for n in range(1, self.max_index + 1) for m in range(n) if np.gcd(n, m) == 1]
+        vectors = [[n, m] for n in range(1, self.max_index + 1) for m in range(1, n) if np.gcd(n, m) == 1]
         matches = [
             vector for vector in vectors if abs(self.get_angle(vector) - self.target_angle) <= self.angle_tolerance
         ]

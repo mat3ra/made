@@ -38,14 +38,18 @@ def get_bonds(material: Material, cutoff: float) -> Tuple[np.ndarray, np.ndarray
     return first[bonded], image[bonded], images[image[bonded]] - points[first[bonded]]
 
 
-def get_rings(first: np.ndarray, image: np.ndarray, bond_vectors: np.ndarray, count: int) -> List[List[int]]:
+def get_rings(
+    first: np.ndarray, image: np.ndarray, bond_vectors: np.ndarray, number_of_columns: int
+) -> List[List[int]]:
     """
     The faces of the bond network, walked by turning to the next bond clockwise at each column.
     """
-    second, block = image % count, image // count
+    second, block = image % number_of_columns, image // number_of_columns
     half_edges = {key: index for index, key in enumerate(zip(first, second, block))}
     angles = np.arctan2(bond_vectors[:, 1], bond_vectors[:, 0])
-    around = [sorted(np.flatnonzero(first == column), key=lambda edge: angles[edge]) for column in range(count)]
+    half_edges_by_column = [
+        sorted(np.flatnonzero(first == column), key=lambda edge: angles[edge]) for column in range(number_of_columns)
+    ]
     unvisited, rings = set(range(len(first))), []
     while unvisited:
         edge, ring = min(unvisited), []
@@ -53,7 +57,8 @@ def get_rings(first: np.ndarray, image: np.ndarray, bond_vectors: np.ndarray, co
             unvisited.discard(edge)
             ring.append(first[edge])
             back = half_edges[(second[edge], first[edge], 2 * HOME_BLOCK - block[edge])]
-            edge = around[second[edge]][around[second[edge]].index(back) - 1]
+            column_half_edges = half_edges_by_column[second[edge]]
+            edge = column_half_edges[column_half_edges.index(back) - 1]
         rings.append(ring)
     return rings
 

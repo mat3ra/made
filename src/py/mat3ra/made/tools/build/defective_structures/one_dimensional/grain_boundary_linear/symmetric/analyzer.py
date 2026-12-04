@@ -38,12 +38,12 @@ MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS = {
 SLIDE_OFFSET_BY_CORE = {GrainBoundaryCoreEnum.five_seven: 0.5, GrainBoundaryCoreEnum.four_eight: 0.0}
 
 
-def get_slid(points: np.ndarray, slide: float, cell: np.ndarray) -> np.ndarray:
+def slide_second_grain(points: np.ndarray, slide: float, cell: np.ndarray) -> np.ndarray:
     # Grain 2 is the second half across.
-    slid = points.copy()
-    second_grain = slid[:, 0] >= cell[0] / 2 - 1e-6
-    slid[second_grain, 1] = (slid[second_grain, 1] + slide * cell[1]) % cell[1]
-    return slid
+    slid_points = points.copy()
+    second_grain = slid_points[:, 0] >= cell[0] / 2 - 1e-6
+    slid_points[second_grain, 1] = (slid_points[second_grain, 1] + slide * cell[1]) % cell[1]
+    return slid_points
 
 
 class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnalyzer):
@@ -62,6 +62,9 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
 
     @model_validator(mode="after")
     def _resolve_number_of_periods_across(self):
+        n, m = self.boundary_vector
+        if n * m == 0 or np.gcd(n, m) != 1:
+            raise ValueError(f"A boundary vector (n,m) needs n·m ≠ 0 and gcd(n,m) = 1; ({n},{m}) is not one.")
         # Each grain keeps a row of atoms beyond the settled bands (two lattice constants of each line) to anchor them.
         vectors = np.array(self.layer.lattice.vector_arrays)
         across = np.linalg.norm(self.get_supercell_matrix(self.boundary_vector)[0] @ vectors)
@@ -81,13 +84,16 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
             MirroredSupercellConfiguration(
                 crystal=crystal, matrix=matrix, mirror_axis=MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS[self.homo_bonds][0]
             ),
-            VacuumConfiguration(size=0.0, direction=AxisEnum.x),
+            VacuumConfiguration(size=0.0, crystal=crystal, direction=AxisEnum.x),
         )
         xy_shift = [slide * self.get_period(self.boundary_vector), 0.0]
         return SymmetricGrainBoundaryLinearConfiguration(stack_components=stack_components, xy_shift=xy_shift)
 
     def get_candidates(self, cut: float) -> List[tuple]:
-        # Grain 2's rows shifted within one stack; ((homo bonds, longest bond), cut, slide).
+        """
+        ((homo bonds, longest bond), cut, slide) of each slide whose defect rings are the core's. Grain 2's columns and
+        ring centres are shifted within one stack, which is built once, instead of one stack per slide.
+        """
         configuration = self.get_configuration(cut, 0.0)
         columns, _, column_elements, cell = get_columns_in_cell(MirrorStackBuilder().get_material(configuration))
         centres = get_columns_in_cell(SymmetricGrainBoundaryLinearBuilder().get_ring_centres(configuration))[0]
@@ -97,7 +103,10 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         for step in range(number_of_slides):
             slide = (step + SLIDE_OFFSET_BY_CORE[self.core]) / number_of_slides
             score, *_, ring_sizes = get_network(
-                get_slid(columns, slide, cell), column_elements, get_slid(centres, slide, cell), cell
+                slide_second_grain(columns, slide, cell),
+                column_elements,
+                slide_second_grain(centres, slide, cell),
+                cell,
             )
             if set(ring_sizes[ring_sizes != 6]) == {int(size) for size in self.core.value.split("|")}:
                 candidates.append((score, cut, slide))

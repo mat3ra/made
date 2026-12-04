@@ -163,7 +163,7 @@ def test_create_grain_boundary_linear(config_params, builder_params_dict, expect
 
 
 COPPER = Materials.get_by_name_first_match("Copper")
-COPPER_LATTICE_CONSTANT = 3.6213
+COPPER_LATTICE_CONSTANT = Material.create(COPPER).lattice.a * np.sqrt(2)  # FCC primitive to conventional cubic
 
 
 def get_maximum_displacement(cartesian_coordinates: np.ndarray, material: Material) -> float:
@@ -251,11 +251,14 @@ def test_symmetric_grain_boundary_planar_analyzer(rotation_axis, target_angle, e
     assert match_holder.sigma == expected_sigma
 
 
-@pytest.mark.parametrize("crystal_name", ["Graphite"])
-def test_create_grain_boundary_planar_symmetric_non_cubic(crystal_name):
+@pytest.mark.parametrize(
+    "crystal_name, boundary_plane, rotation_axis, error_match",
+    [("Graphite", [1, 0, 0], None, "cubic"), ("Copper", [3, 1, 0], [0, 1, 1], "orthogonal")],
+)
+def test_create_grain_boundary_planar_symmetric_refused(crystal_name, boundary_plane, rotation_axis, error_match):
     crystal = Material.create(Materials.get_by_name_first_match(crystal_name))
-    with pytest.raises(ValueError, match="cubic"):
-        create_grain_boundary_planar_symmetric(crystal, [1, 0, 0])
+    with pytest.raises(ValueError, match=error_match):
+        create_grain_boundary_planar_symmetric(crystal, boundary_plane, rotation_axis)
 
 
 GRAPHENE_LAYER = Materials.get_by_name_first_match("Graphene")
@@ -282,7 +285,7 @@ FOUR_EIGHT: list = [("4|8", {}), ("4|8", {})]
 )
 def test_create_grain_boundary_linear_symmetric(layer, boundary_vector, core, homo_bonds, angle, rings_by_line):
     material = Material.create(layer)
-    bond_length = material.lattice.a / np.sqrt(3)
+    bond_length = SymmetricGrainBoundaryLinearAnalyzer.get_bond_length(material)
     grain_boundary = create_grain_boundary_linear_symmetric(material, boundary_vector, core=core, homo_bonds=homo_bonds)
 
     assert SymmetricGrainBoundaryLinearAnalyzer.get_angle(boundary_vector) == pytest.approx(angle, abs=0.01)
@@ -299,27 +302,31 @@ def test_create_grain_boundary_linear_symmetric(layer, boundary_vector, core, ho
 
 
 @pytest.mark.parametrize(
-    "layer, target_angle, expected_boundary_vector",
+    "layer, target_angle, expected_boundary_vectors",
     [
-        (GRAPHENE_LAYER, angle_to_supercell_matrix_values_for_hex[1]["angle"], [2, 1]),
-        (HEXAGONAL_BORON_NITRIDE, 32.20, [3, 1]),
+        (GRAPHENE_LAYER, angle_to_supercell_matrix_values_for_hex[1]["angle"], [[2, 1]]),
+        (HEXAGONAL_BORON_NITRIDE, 32.20, [[3, 1]]),
+        (HEXAGONAL_BORON_NITRIDE, 60.0, []),
     ],
 )
-def test_symmetric_grain_boundary_linear_analyzer(layer, target_angle, expected_boundary_vector):
+def test_symmetric_grain_boundary_linear_analyzer(layer, target_angle, expected_boundary_vectors):
     analyzer = SymmetricGrainBoundaryLinearAnalyzer(layer=Material.create(layer), target_angle=target_angle)
-    assert analyzer.match_holders[0].boundary == expected_boundary_vector
+    assert [match_holder.boundary for match_holder in analyzer.match_holders] == expected_boundary_vectors
 
 
 @pytest.mark.parametrize(
-    "layer, core, error_match",
+    "layer, boundary_vector, core, error_match",
     [
-        (Materials.get_by_name_first_match("Silicon \\(100\\) surface"), "5|7", "hexagonal"),
-        (HEXAGONAL_BORON_NITRIDE, "5|8", "core"),
+        (Materials.get_by_name_first_match("Silicon \\(100\\) surface"), [2, 1], "5|7", "hexagonal"),
+        (HEXAGONAL_BORON_NITRIDE, [2, 1], "5|8", "core"),
+        (HEXAGONAL_BORON_NITRIDE, [1, 0], "5|7", "n·m"),
+        (HEXAGONAL_BORON_NITRIDE, [2, 2], "5|7", "gcd"),
+        (Materials.get_by_name_first_match("Molybdenum Disulfide"), [2, 1], "5|7", "hexagonal layer"),
     ],
 )
-def test_create_grain_boundary_linear_symmetric_refused(layer, core, error_match):
+def test_create_grain_boundary_linear_symmetric_refused(layer, boundary_vector, core, error_match):
     with pytest.raises(ValueError, match=error_match):
-        create_grain_boundary_linear_symmetric(Material.create(layer), [2, 1], core=core)
+        create_grain_boundary_linear_symmetric(Material.create(layer), boundary_vector, core=core)
 
 
 @pytest.mark.parametrize(

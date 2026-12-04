@@ -179,7 +179,8 @@ def rotate(material: Material, axis: List[int], angle: float, wrap: bool = True)
 def mirror(material: Material, axis: AxisEnum) -> MaterialWithBuildMetadata:
     """
     Reflect the basis across the plane of the other two lattice vectors: the crystal coordinate along the axis is
-    reversed and wrapped. Lattice vectors are not modified.
+    reversed and wrapped. Lattice vectors are not modified, so this is a reflection only when the axis vector is
+    orthogonal to the other two; otherwise a ValueError is raised.
 
     Args:
         material (Material): The material to mirror.
@@ -187,9 +188,13 @@ def mirror(material: Material, axis: AxisEnum) -> MaterialWithBuildMetadata:
     Returns:
         MaterialWithBuildMetadata: The mirrored material.
     """
+    index = AXIS_TO_INDEX_MAP[axis.value]
+    vectors = np.array(material.lattice.vector_arrays)
+    if not np.allclose(np.delete(vectors, index, axis=0) @ vectors[index], 0.0, atol=1e-3):
+        raise ValueError(f"Lattice vector {axis.value} of {material.name} is not orthogonal to the other two.")
     new_material = material.clone()
     new_material.to_crystal()
     coordinates = np.array(new_material.basis.coordinates.values)
-    coordinates[:, AXIS_TO_INDEX_MAP[axis.value]] *= -1
+    coordinates[:, index] *= -1
     new_material.set_coordinates(coordinates.tolist())
     return wrap_to_unit_cell(new_material)

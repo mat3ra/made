@@ -34,8 +34,12 @@ class MirrorStackBuilder(InterfaceBuilder):
         vacuum = VacuumBuilder().get_material(vacuum_configuration.model_copy(update={"crystal": grains}))
         return grains if vacuum is None else stack_two_materials(grains, vacuum, configuration.direction)
 
+    @property
+    def name_suffix(self) -> str:
+        return "Mirror Stack"
+
     def _update_material_name(
         self, material: MaterialWithBuildMetadata, configuration: MirrorStackConfiguration
     ) -> MaterialWithBuildMetadata:
-        material.name = f"{material.name}, Symmetric Grain Boundary"
+        material.name = f"{material.name}, {self.name_suffix}"
         return material
