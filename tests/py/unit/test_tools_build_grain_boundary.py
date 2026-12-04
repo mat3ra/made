@@ -252,6 +252,11 @@ def test_create_grain_boundary_planar_symmetric_slab(
     assert_two_entities_deep_almost_equal(slab.basis, grain_boundary.basis, atol=1e-6)
 
 
+def test_create_grain_boundary_planar_symmetric_from_crystal_with_derived_properties():
+    grain_boundary = create_grain_boundary_planar_symmetric(Material.create(COPPER_WITH_DERIVED_PROPERTIES), [3, 1, 0])
+    assert len(grain_boundary.basis.elements.values) == 38
+
+
 @pytest.mark.parametrize(
     "rotation_axis, target_angle, expected_boundary_plane, expected_sigma",
     [
@@ -353,7 +358,6 @@ def test_create_grain_boundary_linear_symmetric_refused(layer, boundary_vector, 
     "create_grain_boundary, crystal, boundary",
     [
         (create_grain_boundary_planar_symmetric, COPPER, [3, 1, 0]),
-        (create_grain_boundary_planar_symmetric, COPPER_WITH_DERIVED_PROPERTIES, [3, 1, 0]),
         (create_grain_boundary_linear_symmetric, HEXAGONAL_BORON_NITRIDE, [3, 1]),
     ],
 )

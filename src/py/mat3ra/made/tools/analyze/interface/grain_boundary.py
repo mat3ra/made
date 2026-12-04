@@ -270,16 +270,15 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
     centres: np.ndarray
     cell: np.ndarray
 
-    @staticmethod
-    def get_home_triangles(simplices: np.ndarray, number_of_centres: int) -> np.ndarray:
+    def get_home_triangles(self, simplices: np.ndarray) -> np.ndarray:
         # Each triangle once: the copy whose lowest-numbered centre lies in the home cell.
+        number_of_centres = len(self.centres)
         lowest = simplices[np.arange(len(simplices)), np.argmin(simplices % number_of_centres, axis=1)]
         return lowest // number_of_centres == HOME_BLOCK
 
-    @classmethod
-    def get_ring_sizes(cls, simplices: np.ndarray, number_of_centres: int) -> np.ndarray:
-        home_corners = simplices[cls.get_home_triangles(simplices, number_of_centres)].ravel() % number_of_centres
-        return np.bincount(home_corners, minlength=number_of_centres)
+    def get_ring_sizes(self, simplices: np.ndarray) -> np.ndarray:
+        home_corners = simplices[self.get_home_triangles(simplices)].ravel() % len(self.centres)
+        return np.bincount(home_corners, minlength=len(self.centres))
 
     def get_diagonal(self, corners: List[int]) -> tuple:
         # (centre, centre, cell shift between them): the same in every periodic copy.
@@ -337,7 +336,7 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
             picks = np.zeros(len(circles), dtype=int)
             picks[on_line] = choice
             resolved = self.get_resolved_simplices(simplices, circles, picks)
-            ring_sizes = self.get_ring_sizes(resolved, len(self.centres))[centres_on_line]
+            ring_sizes = self.get_ring_sizes(resolved)[centres_on_line]
             scored.append(((int(np.sum(ring_sizes % 2)), int(np.sum(ring_sizes != 6))), picks))
         fewest = min(score for score, _ in scored)
         return [picks for score, picks in scored if score == fewest]
@@ -362,7 +361,7 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
 
     def get_sites_and_bonds(self, points: np.ndarray, simplices: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         cell = self.cell
-        home = self.get_home_triangles(simplices, len(points) // len(IMAGE_SHIFTS))
+        home = self.get_home_triangles(simplices)
         centroids = points[simplices].mean(axis=1)
         sites = centroids[home]
         site_of_triangle = cKDTree(np.mod(sites, cell) % cell, boxsize=cell).query(np.mod(centroids, cell) % cell)[1]
@@ -409,6 +408,6 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
             site_elements[site_of_column] = self.column_elements
             homo_bonds = int(np.sum(site_elements[bonds[:, 0]] == site_elements[bonds[:, 1]]))
             longest_bond = float(np.linalg.norm(self.get_bond_vectors(sites, bonds, self.cell), axis=1).max())
-            ring_sizes = self.get_ring_sizes(simplices, len(self.centres))
+            ring_sizes = self.get_ring_sizes(simplices)
             networks.append(((homo_bonds, longest_bond), sites, bonds, site_of_column, ring_sizes))
         return min(networks, key=lambda network: network[0])

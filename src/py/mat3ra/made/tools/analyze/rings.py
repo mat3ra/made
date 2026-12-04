@@ -1,4 +1,5 @@
 from collections import Counter
+from functools import cached_property
 from typing import Dict, List, Tuple
 
 import numpy as np
@@ -16,7 +17,7 @@ class RingsAnalyzer(BaseMaterialAnalyzer):
     A layer's columns of atoms, the bonds between them and the rings these close, and its ring centres.
     """
 
-    @property
+    @cached_property
     def columns(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """
         The layer seen from above: its columns of atoms (MoS2's sulfur pairs are one) in crystal coordinates, the column
