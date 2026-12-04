@@ -62,12 +62,13 @@ class Lattice(RoundNumericValuesMixin, LatticeSchemaVectorless, InMemoryEntityPy
     @field_validator("a", "b", "c")
     @classmethod
     def round_length(cls, value: float) -> float:
-        """The six numbers are rounded when a lattice is created, so every later read returns the same values."""
+        """Lengths are rounded when a lattice is created, so every later read returns the same values."""
         return cls.round_array_or_number(value, PRECISION["latticeLengths"])
 
     @field_validator("alpha", "beta", "gamma")
     @classmethod
     def round_angle(cls, value: float) -> float:
+        """Angles are rounded when a lattice is created, as lengths are."""
         return cls.round_array_or_number(value, PRECISION["latticeAngles"])
 
     @property
@@ -175,7 +176,8 @@ class Lattice(RoundNumericValuesMixin, LatticeSchemaVectorless, InMemoryEntityPy
         The standard cell is returned only when it is a rotation of `vector_arrays` (see
         `is_rotation_of`), so a lattice not shaped like its type keeps `vector_arrays`. A
         rotation changes no lengths or angles, so fractional coordinates stay valid; Cartesian
-        coordinates follow `vector_arrays`, which is unchanged.
+        coordinates follow `vector_arrays`, which is unchanged. The conventional cell is itself a rounded
+        lattice, so the standard cell is a rotation to the 6-decimal lattice precision, not exactly.
         """
         if self.type_value not in PRIMITIVE_CELLS:
             return self.vector_arrays

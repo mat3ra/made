@@ -64,6 +64,7 @@ class ZSLInterfaceAnalyzer(InterfaceAnalyzer):
             max_angle_tol=self.max_angle_tol,
         )
 
+        # rounded, so float noise in the vectors cannot change which matches pymatgen's generator finds
         film_vectors = self.film_slab.lattice.vector_arrays_rounded[0:2]
         substrate_vectors = self.substrate_slab.lattice.vector_arrays_rounded[0:2]
 

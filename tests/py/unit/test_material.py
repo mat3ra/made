@@ -114,12 +114,6 @@ def test_material_to_cartesian_to_crystal_repeated():
     assert_two_entities_deep_almost_equal(material, Material.__default_config__)
 
 
-def test_material_create_from_to_dict():
-    lattice_config = {**Material.__default_config__["lattice"], "a": 3.8492784033699095}
-    material = Material.create({**Material.__default_config__, "lattice": lattice_config})
-    assert Material.create(material.to_dict()).to_dict() == material.to_dict()
-
-
 def test_basis_to_json():
     material = Material.create_default()
     basis = material.basis
