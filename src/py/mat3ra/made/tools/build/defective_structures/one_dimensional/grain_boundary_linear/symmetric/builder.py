@@ -19,6 +19,7 @@ from .configuration import SymmetricGrainBoundaryLinearConfiguration
 
 SAME_CIRCLE_TOLERANCE = 1e-3
 # Second neighbours, at √3 × bond length, keep non-bonded atoms apart; bonds count in full.
+# The largest weight that passes every 4|8 row; 0.25 fails (6,1).
 SECOND_NEIGHBOR_WEIGHT = 0.2
 
 

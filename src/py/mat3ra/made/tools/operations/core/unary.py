@@ -190,7 +190,8 @@ def mirror(material: Material, axis: AxisEnum) -> MaterialWithBuildMetadata:
     """
     index = AXIS_TO_INDEX_MAP[axis.value]
     vectors = np.array(material.lattice.vector_arrays)
-    if not np.allclose(np.delete(vectors, index, axis=0) @ vectors[index], 0.0, atol=1e-3):
+    unit_vectors = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+    if not np.allclose(np.delete(unit_vectors, index, axis=0) @ unit_vectors[index], 0.0, atol=1e-5):
         raise ValueError(f"Lattice vector {axis.value} of {material.name} is not orthogonal to the other two.")
     new_material = material.clone()
     new_material.to_crystal()

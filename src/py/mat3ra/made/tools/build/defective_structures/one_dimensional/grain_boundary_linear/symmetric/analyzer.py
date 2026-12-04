@@ -65,6 +65,8 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         n, m = self.boundary_vector
         if n * m == 0 or np.gcd(n, m) != 1:
             raise ValueError(f"A boundary vector (n,m) needs n·m ≠ 0 and gcd(n,m) = 1; ({n},{m}) is not one.")
+        if n == m and self.core == GrainBoundaryCoreEnum.five_seven:
+            raise ValueError(f"A 5|7 core needs n ≠ m: ({n},{m}) is a 0° tilt, which has no dislocations.")
         # Each grain keeps a row of atoms beyond the settled bands (two lattice constants of each line) to anchor them.
         vectors = np.array(self.layer.lattice.vector_arrays)
         across = np.linalg.norm(self.get_supercell_matrix(self.boundary_vector)[0] @ vectors)

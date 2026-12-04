@@ -223,11 +223,18 @@ def test_create_grain_boundary_planar_symmetric(
     assert_two_entities_deep_almost_equal(rebuilt_grain_boundary, grain_boundary)
 
 
-@pytest.mark.parametrize("boundary_plane, rotation_axis, vacuum", [([3, 1, 0], [0, 0, 1], 10.0)])
-def test_create_grain_boundary_planar_symmetric_slab(boundary_plane, rotation_axis, vacuum):
+@pytest.mark.parametrize(
+    "boundary_plane, rotation_axis, vacuum, number_of_periods_across",
+    [([3, 1, 0], [0, 0, 1], 10.0, 2), ([5, 2, 0], [0, 0, 1], 10.0, 10)],
+)
+def test_create_grain_boundary_planar_symmetric_slab(boundary_plane, rotation_axis, vacuum, number_of_periods_across):
     crystal = Material.create(COPPER)
-    grain_boundary = create_grain_boundary_planar_symmetric(crystal, boundary_plane, rotation_axis)
-    slab = create_grain_boundary_planar_symmetric(crystal, boundary_plane, vacuum=vacuum)
+    grain_boundary = create_grain_boundary_planar_symmetric(
+        crystal, boundary_plane, rotation_axis, number_of_periods_across=number_of_periods_across
+    )
+    slab = create_grain_boundary_planar_symmetric(
+        crystal, boundary_plane, vacuum=vacuum, number_of_periods_across=number_of_periods_across
+    )
 
     assert slab.lattice.a == pytest.approx(grain_boundary.lattice.a + vacuum)
     grain_boundary.to_cartesian()
@@ -321,6 +328,7 @@ def test_symmetric_grain_boundary_linear_analyzer(layer, target_angle, expected_
         (HEXAGONAL_BORON_NITRIDE, [2, 1], "5|8", "core"),
         (HEXAGONAL_BORON_NITRIDE, [1, 0], "5|7", "n·m"),
         (HEXAGONAL_BORON_NITRIDE, [2, 2], "5|7", "gcd"),
+        (HEXAGONAL_BORON_NITRIDE, [1, 1], "5|7", "0° tilt"),
         (Materials.get_by_name_first_match("Molybdenum Disulfide"), [2, 1], "5|7", "hexagonal layer"),
     ],
 )
