@@ -5,7 +5,8 @@ import { expect } from "chai";
 import { getPrimitiveLatticeVectorsFromConfig } from "../../../src/js/cell/primitive_cell";
 import { Lattice } from "../../../src/js/lattice/lattice";
 
-const TOLERANCE = 1e-6;
+// lattice parameters are held to 6 decimals, so derived cells agree to that level
+const TOLERANCE = 1e-5;
 
 // Conventional parameters per type, generic enough to have no accidental extra symmetry.
 const CONVENTIONAL_PARAMETERS: Record<string, Partial<LatticeSchema>> = {

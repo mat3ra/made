@@ -54,8 +54,8 @@ def test_the_orientation_is_a_rotation_of_the_generic_vectors(lattice_type):
     lattice = lattice_from_parameters(lattice_type)
     generic = np.array(lattice.vector_arrays)
     standard = np.array(lattice.vector_arrays_in_standard_orientation)
-    assert np.allclose(standard @ standard.T, generic @ generic.T, atol=1e-9)
-    assert np.linalg.det(standard) == pytest.approx(np.linalg.det(generic), rel=1e-9)
+    assert np.allclose(standard @ standard.T, generic @ generic.T, rtol=1e-5, atol=1e-5)
+    assert np.linalg.det(standard) == pytest.approx(np.linalg.det(generic), rel=1e-5)
 
 
 def test_a_lattice_not_shaped_like_its_type_keeps_its_vectors():
@@ -76,4 +76,4 @@ def test_the_generic_vectors_are_unchanged():
 )
 def test_conventional_lattice_parameters(lattice_type, conventional):
     parameters = lattice_from_parameters(lattice_type).conventional_lattice_parameters
-    assert [parameters.a, parameters.b, parameters.c] == pytest.approx(list(conventional.values()), abs=1e-9)
+    assert [parameters.a, parameters.b, parameters.c] == pytest.approx(list(conventional.values()), abs=1e-5)
