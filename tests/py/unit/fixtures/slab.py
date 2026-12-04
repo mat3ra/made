@@ -595,3 +595,25 @@ SLAB_SrTiO3_011_TERMINATION_O2_BOTTOM = {
         "type": "TRI",
     },
 }
+
+SLAB_Si_PRIMITIVE_111_TERMINATION_Si_BOTTOM = {
+    "name": "Si(111), bottom termination Si_R-3m_4, Slab",
+    "basis": {
+        "elements": [{"id": 0, "value": "Si"}, {"id": 1, "value": "Si"}],
+        "coordinates": [
+            {"id": 0, "value": [0.847883308, 0.972221889, 0.036343055]},
+            {"id": 1, "value": [0.38164415, 0.749999667, 4.36e-07]},
+        ],
+        "units": "crystal",
+    },
+    "lattice": {
+        "a": 3.867,
+        "b": 3.867,
+        "c": 7.239875,
+        "alpha": 90,
+        "beta": 90,
+        "gamma": 60,
+        "units": {"length": "angstrom", "angle": "degree"},
+        "type": "TRI",
+    },
+}
