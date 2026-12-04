@@ -33,6 +33,7 @@ def create_supercell(
     material_with_metadata = MaterialWithBuildMetadata.create(new_material.to_dict())
     configuration = SupercellConfiguration(crystal=material, matrix=supercell_matrix)
     material_with_metadata.metadata.add_build_metadata_step(
-        configuration=configuration.to_dict(), build_parameters={"supercell_matrix": supercell_matrix}
+        configuration=configuration.to_dict(exclude=["crystal"]),
+        build_parameters={"supercell_matrix": supercell_matrix},
     )
     return material_with_metadata
