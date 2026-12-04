@@ -7,7 +7,7 @@ import { Lattice } from "../../../src/js/lattice/lattice";
 
 const TOLERANCE = 1e-6;
 const ANGLE_TOLERANCE = 1e-4;
-// ORCC conventional parameters are derived through angles stored to 4 decimals
+// conventional parameters are derived through angles stored to 4 decimals
 const CONVENTIONAL_TOLERANCE = 2e-6;
 
 // Conventional parameters per type, generic enough to have no accidental extra symmetry.
