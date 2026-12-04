@@ -1,12 +1,16 @@
 from typing import Type
 
+import numpy as np
+
 from ......analyze import BaseMaterialAnalyzer
-from ......modify import wrap_to_unit_cell
-from ......operations.core.unary import rotate, supercell, translate
+from ......modify import translate_by_vector, wrap_to_unit_cell
+from ......operations.core.unary import supercell, translate
 from ..... import MaterialWithBuildMetadata
 from ....auxiliary.two_dimensional.miller_indices import MillerIndices
 from ..crystal_lattice_planes.builder import CrystalLatticePlanesBuilder
 from .configuration import AtomicLayersUniqueRepeatedConfiguration
+
+ROTATION_180_ABOUT_X_PLUS_Z = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
 
 
 class AtomicLayersUniqueRepeatedBuilder(CrystalLatticePlanesBuilder):
@@ -37,7 +41,13 @@ class AtomicLayersUniqueRepeatedBuilder(CrystalLatticePlanesBuilder):
         if should_rotate:
             # Rotation of basis around [1,0,0] yielded the same material, probably due to the symmetry of unit cell.
             # rotation around X and Z simultaneously gives the mirroring effect. (x,y,z) ⟶ (z,−y,x)
-            material_translated_wrapped = rotate(material_translated_wrapped, angle=180, axis=[1, 0, 1])
+            vectors = np.array(material_translated_wrapped.lattice.vector_arrays)
+            # the 180 degree rotation about [1,0,1] as the integer operator it is on this cell, about the cell centre
+            operator = np.rint(vectors @ ROTATION_180_ABOUT_X_PLUS_Z.T @ np.linalg.inv(vectors))
+            material_translated_wrapped.basis.transform_by_matrix(operator.tolist())
+            centre_shift = 0.5 * (np.ones(3) - np.ones(3) @ operator)
+            material_translated_wrapped = translate_by_vector(material_translated_wrapped, centre_shift.tolist())
+            material_translated_wrapped = wrap_to_unit_cell(material_translated_wrapped)
         material_translated_wrapped_layered = supercell(
             material_translated_wrapped, [[1, 0, 0], [0, 1, 0], [0, 0, configuration.number_of_repetitions]]
         )
