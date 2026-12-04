@@ -54,6 +54,7 @@ PARAMS_SI_PRIMITIVE_SLAB_001: Final = (
     BULK_Si_PRIMITIVE,
     (0, 0, 1),
     "Si",
+    None,
     2,
     5.0,
     [[1, 0], [0, 1]],
@@ -178,41 +179,14 @@ def get_slab_with_builder(
 
 
 @pytest.mark.parametrize(
-    "material_config, miller_indices, termination_formula, number_of_layers,"
-    + " vacuum, xy_supercell_matrix, expected_slab_config",
-    [
-        (*PARAMS_SI_PRIMITIVE_SLAB_001, SI_PRIMITIVE_SLAB_001),
-    ],
-)
-def test_build_slab_primitive(
-    material_config,
-    miller_indices,
-    termination_formula,
-    number_of_layers,
-    vacuum,
-    xy_supercell_matrix,
-    expected_slab_config,
-):
-    material = MaterialWithBuildMetadata.create(material_config)
-    slab = get_slab_with_builder(
-        material, miller_indices, termination_formula, None, number_of_layers, vacuum, xy_supercell_matrix
-    )
-    slab.metadata.build = []  # Remove build metadata for comparison
-    expected_slab_config.get("metadata", {}).pop("build", None)  # Remove build metadata for comparison
-    assert_two_entities_deep_almost_equal(slab, expected_slab_config)
-
-
-@pytest.mark.parametrize(
     "material_config, miller_indices, termination_top_formula, termination_bottom_formula, number_of_layers,"
     + " vacuum, xy_supercell_matrix, expected_slab_config",
     [
-        (
-            *PARAMS_BUILD_SLAB_PRIMITIVE_111_Si_BOTTOM,
-            SLAB_Si_PRIMITIVE_111_TERMINATION_Si_BOTTOM,
-        ),
+        (*PARAMS_SI_PRIMITIVE_SLAB_001, SI_PRIMITIVE_SLAB_001),
+        (*PARAMS_BUILD_SLAB_PRIMITIVE_111_Si_BOTTOM, SLAB_Si_PRIMITIVE_111_TERMINATION_Si_BOTTOM),
     ],
 )
-def test_build_slab_primitive_with_bottom_termination(
+def test_build_slab_primitive(
     material_config,
     miller_indices,
     termination_top_formula,
@@ -232,7 +206,8 @@ def test_build_slab_primitive_with_bottom_termination(
         vacuum,
         xy_supercell_matrix,
     )
-    slab.metadata.build = []
+    slab.metadata.build = []  # Remove build metadata for comparison
+    expected_slab_config.get("metadata", {}).pop("build", None)  # Remove build metadata for comparison
     assert_two_entities_deep_almost_equal(slab, expected_slab_config)
 
 
