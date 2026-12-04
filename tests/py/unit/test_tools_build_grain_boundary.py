@@ -8,7 +8,7 @@ from mat3ra.made.tools.analyze.interface.grain_boundary import (
     SymmetricGrainBoundaryLinearAnalyzer,
     SymmetricGrainBoundaryPlanarAnalyzer,
 )
-from mat3ra.made.tools.analyze.rings import get_bonds, get_rings_by_line
+from mat3ra.made.tools.analyze.rings import RingsAnalyzer
 from mat3ra.made.tools.analyze.utils import minimum_image_distances
 from mat3ra.made.tools.build.defective_structures.one_dimensional.grain_boundary_linear.helpers import (
     create_grain_boundary_linear,
@@ -308,10 +308,11 @@ def test_create_grain_boundary_linear_symmetric(layer, boundary_vector, core, ho
     assert SymmetricGrainBoundaryLinearAnalyzer.get_angle(boundary_vector) == pytest.approx(angle, abs=0.01)
     elements = grain_boundary.basis.elements.values
     assert len({elements.count(element) for element in elements}) == 1
-    first, _, bond_vectors = get_bonds(grain_boundary, 1.2 * bond_length)
+    rings_analyzer = RingsAnalyzer(material=grain_boundary)
+    first, _, bond_vectors = rings_analyzer.get_bonds(1.2 * bond_length)
     assert np.all(np.bincount(first) == 3)
     assert np.allclose(np.linalg.norm(bond_vectors, axis=1), bond_length, rtol=BOND_LENGTH_TOLERANCE, atol=0)
-    assert get_rings_by_line(grain_boundary, bond_length) == rings_by_line
+    assert rings_analyzer.get_rings_by_line(bond_length) == rings_by_line
 
     configuration = SymmetricGrainBoundaryLinearConfiguration(**grain_boundary.metadata.build[-1].configuration)
     rebuilt_grain_boundary = SymmetricGrainBoundaryLinearBuilder().get_material(configuration)

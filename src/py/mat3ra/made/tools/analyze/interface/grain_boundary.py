@@ -18,7 +18,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import shortest_path
 from scipy.spatial import Delaunay, cKDTree
 
-from ..rings import HOME_BLOCK, RingsAnalyzer, get_columns
+from ..rings import HOME_BLOCK, RingsAnalyzer
 from ..utils import IMAGE_SHIFTS, get_in_plane_periodic_images
 from .utils.holders import MatchedSubstrateFilmConfigurationHolder
 from .zsl import ZSLInterfaceAnalyzer
@@ -205,7 +205,9 @@ class SymmetricGrainBoundaryLinearAnalyzer(InMemoryEntityPydantic):
     @model_validator(mode="after")
     def _refuse_non_hexagonal(self):
         # One honeycomb seen from above: two columns of one element each, which a bulk stack of layers is not.
-        column_elements = set(zip(get_columns(self.layer)[1].tolist(), self.layer.basis.elements.values))
+        column_elements = set(
+            zip(RingsAnalyzer(material=self.layer).columns[1].tolist(), self.layer.basis.elements.values)
+        )
         if self.layer.lattice.type_value != "HEX" or len(column_elements) != 2:
             raise ValueError(f"A symmetric linear grain boundary needs a hexagonal layer; {self.layer.name} is not.")
         return self
@@ -268,6 +270,17 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
     centres: np.ndarray
     cell: np.ndarray
 
+    @staticmethod
+    def get_home_triangles(simplices: np.ndarray, number_of_centres: int) -> np.ndarray:
+        # Each triangle once: the copy whose lowest-numbered centre lies in the home cell.
+        lowest = simplices[np.arange(len(simplices)), np.argmin(simplices % number_of_centres, axis=1)]
+        return lowest // number_of_centres == HOME_BLOCK
+
+    @classmethod
+    def get_ring_sizes(cls, simplices: np.ndarray, number_of_centres: int) -> np.ndarray:
+        home_corners = simplices[cls.get_home_triangles(simplices, number_of_centres)].ravel() % number_of_centres
+        return np.bincount(home_corners, minlength=number_of_centres)
+
     def get_diagonal(self, corners: List[int]) -> tuple:
         # (centre, centre, cell shift between them): the same in every periodic copy.
         images, centres = np.divmod(corners, len(self.centres))
@@ -324,7 +337,7 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
             picks = np.zeros(len(circles), dtype=int)
             picks[on_line] = choice
             resolved = self.get_resolved_simplices(simplices, circles, picks)
-            ring_sizes = RingsAnalyzer.get_ring_sizes(resolved, len(self.centres))[centres_on_line]
+            ring_sizes = self.get_ring_sizes(resolved, len(self.centres))[centres_on_line]
             scored.append(((int(np.sum(ring_sizes % 2)), int(np.sum(ring_sizes != 6))), picks))
         fewest = min(score for score, _ in scored)
         return [picks for score, picks in scored if score == fewest]
@@ -349,7 +362,7 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
 
     def get_sites_and_bonds(self, points: np.ndarray, simplices: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         cell = self.cell
-        home = RingsAnalyzer.get_home_triangles(simplices, len(points) // len(IMAGE_SHIFTS))
+        home = self.get_home_triangles(simplices, len(points) // len(IMAGE_SHIFTS))
         centroids = points[simplices].mean(axis=1)
         sites = centroids[home]
         site_of_triangle = cKDTree(np.mod(sites, cell) % cell, boxsize=cell).query(np.mod(centroids, cell) % cell)[1]
@@ -396,6 +409,6 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
             site_elements[site_of_column] = self.column_elements
             homo_bonds = int(np.sum(site_elements[bonds[:, 0]] == site_elements[bonds[:, 1]]))
             longest_bond = float(np.linalg.norm(self.get_bond_vectors(sites, bonds, self.cell), axis=1).max())
-            ring_sizes = RingsAnalyzer.get_ring_sizes(simplices, len(self.centres))
+            ring_sizes = self.get_ring_sizes(simplices, len(self.centres))
             networks.append(((homo_bonds, longest_bond), sites, bonds, site_of_column, ring_sizes))
         return min(networks, key=lambda network: network[0])
