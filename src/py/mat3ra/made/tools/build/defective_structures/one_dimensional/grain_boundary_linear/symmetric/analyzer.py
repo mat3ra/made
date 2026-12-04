@@ -6,7 +6,11 @@ import numpy as np
 from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
 from pydantic import model_validator
 
-from ......analyze.interface.grain_boundary import SymmetricGrainBoundaryLinearAnalyzer
+from ......analyze.interface.grain_boundary import (
+    SymmetricGrainBoundaryLinearAnalyzer,
+    SymmetricGrainBoundaryLinearNetworkAnalyzer,
+)
+from ......analyze.rings import RingsAnalyzer
 from ......build_components.entities.core.two_dimensional.vacuum.configuration import VacuumConfiguration
 from ......build_components.entities.reusable.three_dimensional.mirror_stack.builder import MirrorStackBuilder
 from ......build_components.entities.reusable.three_dimensional.mirrored_supercell.configuration import (
@@ -14,7 +18,7 @@ from ......build_components.entities.reusable.three_dimensional.mirrored_superce
 )
 from ......build_components.entities.reusable.three_dimensional.supercell.configuration import SupercellConfiguration
 from ......modify import translate_by_vector, wrap_to_unit_cell
-from .builder import SymmetricGrainBoundaryLinearBuilder, get_columns_in_cell, get_network, get_ring_centre_layer
+from .builder import SymmetricGrainBoundaryLinearBuilder
 from .configuration import SymmetricGrainBoundaryLinearConfiguration
 
 
@@ -34,14 +38,6 @@ MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS = {
     GrainBoundaryHomoBondsEnum.polar: (AxisEnum.x, (0.0, 0.5)),
 }
 SLIDE_OFFSET_BY_CORE = {GrainBoundaryCoreEnum.five_seven: 0.5, GrainBoundaryCoreEnum.four_eight: 0.0}
-
-
-def slide_second_grain(points: np.ndarray, slide: float, cell: np.ndarray) -> np.ndarray:
-    # Grain 2 is the second half across.
-    slid_points = points.copy()
-    second_grain = slid_points[:, 0] >= cell[0] / 2 - 1e-6
-    slid_points[second_grain, 1] = (slid_points[second_grain, 1] + slide * cell[1]) % cell[1]
-    return slid_points
 
 
 class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnalyzer):
@@ -73,10 +69,18 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         self.number_of_periods_across = self.number_of_periods_across or minimum
         return self
 
+    @staticmethod
+    def slide_second_grain(points: np.ndarray, slide: float, cell: np.ndarray) -> np.ndarray:
+        # Grain 2 is the second half across.
+        slid_points = points.copy()
+        second_grain = slid_points[:, 0] >= cell[0] / 2 - 1e-6
+        slid_points[second_grain, 1] = (slid_points[second_grain, 1] + slide * cell[1]) % cell[1]
+        return slid_points
+
     def get_configuration(self, cut: float, slide: float) -> SymmetricGrainBoundaryLinearConfiguration:
         periods = self.number_of_periods_across  # set by _resolve_number_of_periods_across
         matrix = self.get_supercell_matrix(self.boundary_vector, periods)  # type: ignore[arg-type]
-        ring_centre = [*get_ring_centre_layer(self.layer).basis.coordinates.values[0][:2], 0.0]
+        ring_centre = [*RingsAnalyzer(material=self.layer).ring_centre_layer.basis.coordinates.values[0][:2], 0.0]
         shift = cut * np.array(matrix[0]) / np.linalg.det(matrix) - np.array(ring_centre)
         crystal = wrap_to_unit_cell(translate_by_vector(self.layer, shift.tolist()))
         stack_components = (
@@ -95,19 +99,22 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         ring centres are shifted within one stack, which is built once, instead of one stack per slide.
         """
         configuration = self.get_configuration(cut, 0.0)
-        columns, _, column_elements, cell = get_columns_in_cell(MirrorStackBuilder().get_material(configuration))
-        centres = get_columns_in_cell(SymmetricGrainBoundaryLinearBuilder().get_ring_centres(configuration))[0]
+        grains = MirrorStackBuilder().get_material(configuration)
+        columns, _, column_elements, cell = RingsAnalyzer(material=grains).columns_in_cell
+        ring_centres = SymmetricGrainBoundaryLinearBuilder().get_ring_centres(configuration)
+        centres = RingsAnalyzer(material=ring_centres).columns_in_cell[0]
         n, m = self.boundary_vector
         number_of_slides = 2 * (n * n + n * m + m * m)
         candidates: List[tuple] = []
         for step in range(number_of_slides):
             slide = (step + SLIDE_OFFSET_BY_CORE[self.core]) / number_of_slides
-            score, *_, ring_sizes = get_network(
-                slide_second_grain(columns, slide, cell),
-                column_elements,
-                slide_second_grain(centres, slide, cell),
-                cell,
+            network_analyzer = SymmetricGrainBoundaryLinearNetworkAnalyzer(
+                columns=self.slide_second_grain(columns, slide, cell),
+                column_elements=column_elements,
+                centres=self.slide_second_grain(centres, slide, cell),
+                cell=cell,
             )
+            score, *_, ring_sizes = network_analyzer.network
             if set(ring_sizes[ring_sizes != 6]) == {int(size) for size in self.core.value.split("|")}:
                 candidates.append((score, cut, slide))
         return candidates

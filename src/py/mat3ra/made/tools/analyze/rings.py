@@ -5,6 +5,7 @@ import numpy as np
 from mat3ra.made.material import Material
 from scipy.spatial import cKDTree
 
+from . import BaseMaterialAnalyzer
 from .utils import get_in_plane_periodic_images
 
 HOME_BLOCK = 4
@@ -80,3 +81,38 @@ def get_rings_by_line(material: Material, bond_length: float, cutoff_factor: flo
         homo_bonds_at_line = Counter(elements[first[homo_bonds & (line_of_column[first] == line)]].tolist())
         by_line.append(("|".join(str(size) for size in defects) or "6", dict(homo_bonds_at_line)))
     return by_line
+
+
+class RingsAnalyzer(BaseMaterialAnalyzer):
+    """
+    A layer's columns of atoms and ring centres, and the rings of a triangulation of ring centres: one ring per centre,
+    sized by its number of triangles.
+    """
+
+    @property
+    def columns_in_cell(self) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        # In the rectangular cell's frame (Angstrom), elements as indices.
+        columns, column_of_atom, elements, vectors = get_columns(self.material)
+        cell = np.linalg.norm(vectors, axis=1)
+        return columns * cell, column_of_atom, np.unique(elements, return_inverse=True)[1], cell
+
+    @property
+    def ring_centre_layer(self) -> Material:
+        # The honeycomb's empty site: 2B − A of its first two atoms.
+        layer = self.material.clone()
+        layer.to_crystal()
+        first, second = np.array(layer.basis.coordinates.values)[:2]
+        layer.basis.filter_atoms_by_ids([layer.basis.elements.ids[0]])
+        layer.set_coordinates([(2 * second - first).tolist()])
+        return layer
+
+    @staticmethod
+    def get_home_triangles(simplices: np.ndarray, number_of_centres: int) -> np.ndarray:
+        # Each triangle once: the copy whose lowest-numbered centre lies in the home cell.
+        lowest = simplices[np.arange(len(simplices)), np.argmin(simplices % number_of_centres, axis=1)]
+        return lowest // number_of_centres == HOME_BLOCK
+
+    @classmethod
+    def get_ring_sizes(cls, simplices: np.ndarray, number_of_centres: int) -> np.ndarray:
+        home_corners = simplices[cls.get_home_triangles(simplices, number_of_centres)].ravel() % number_of_centres
+        return np.bincount(home_corners, minlength=number_of_centres)
