@@ -216,9 +216,7 @@ export class Lattice extends InMemoryEntity<LatticeEntitySchema> implements Latt
      * The standard cell is returned only when it is a rotation of `vectorArrays` (see
      * `isRotationOf`), so a lattice not shaped like its type keeps `vectorArrays`. A
      * rotation changes no lengths or angles, so fractional coordinates stay valid;
-     * Cartesian coordinates follow `vectorArrays`, which is unchanged. The conventional cell is
-     * itself a rounded lattice, so the standard cell is a rotation to the 6-decimal lattice
-     * precision, not exactly.
+     * Cartesian coordinates follow `vectorArrays`, which is unchanged.
      */
     get vectorArraysInStandardOrientation(): Matrix3X3Schema {
         if (!(this.type in PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS)) return this.vectorArrays;

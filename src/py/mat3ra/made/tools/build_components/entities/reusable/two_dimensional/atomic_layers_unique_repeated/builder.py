@@ -52,12 +52,7 @@ class AtomicLayersUniqueRepeatedBuilder(CrystalLatticePlanesBuilder):
         """
         Rotate the material by 180 degrees about the [1, 0, 1] axis through the cell centre, as a crystal operator.
 
-        Rotation about [1, 0, 0] yields the same material, due to the symmetry of the unit cell; rotation about X and
-        Z simultaneously gives the mirroring effect, (x, y, z) -> (z, -y, x) in the Cartesian frame of the cell.
-        Only the entries within the lattice-length precision of an integer are snapped to it: on a cell the rotation
-        maps onto itself the operator is integer, so exact crystal sites such as 0.5 stay 0.5 despite the rounded
-        lattice. On any other cell the real-valued operator is kept, which is the result of a Cartesian rotation.
-        The shift 0.5 * (1 - 1 * operator) puts the rotation centre at the cell centre, f' = f * operator + shift.
+        Only near-integer operator entries are snapped, so exact crystal sites such as 0.5 stay 0.5.
         """
         material = material.clone()
         vectors = np.array(material.lattice.vector_arrays)
