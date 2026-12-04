@@ -1,9 +1,6 @@
 from typing import List, Optional, Union
 
 from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
-from mat3ra.esse.models.materials_category_components.entities.reusable.three_dimensional.supercell import (
-    SupercellConfigurationSchema,
-)
 from mat3ra.made.material import Material
 
 from ......analyze.interface.grain_boundary import SymmetricGrainBoundaryPlanarAnalyzer
@@ -12,6 +9,7 @@ from ......build_components.entities.core.two_dimensional.vacuum.configuration i
 from ......build_components.entities.reusable.three_dimensional.mirrored_supercell.configuration import (
     MirroredSupercellConfiguration,
 )
+from ......build_components.entities.reusable.three_dimensional.supercell.configuration import SupercellConfiguration
 from .builder import SymmetricGrainBoundaryPlanarBuilder
 from .configuration import SymmetricGrainBoundaryPlanarConfiguration
 
@@ -45,7 +43,7 @@ def create_grain_boundary_planar_symmetric(
     boundary_plane = boundary_plane or analyzer.match_holders[match_id].boundary
     matrix = analyzer.get_supercell_matrix(boundary_plane, number_of_periods_across)
     stack_components = (
-        SupercellConfigurationSchema(crystal=crystal.to_dict(), matrix=matrix),
+        SupercellConfiguration(crystal=crystal, matrix=matrix),
         MirroredSupercellConfiguration(crystal=crystal, matrix=matrix, mirror_axis=AxisEnum.x),
         VacuumConfiguration(size=vacuum, crystal=crystal, direction=AxisEnum.x),
     )

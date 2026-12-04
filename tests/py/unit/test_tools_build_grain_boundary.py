@@ -164,6 +164,10 @@ def test_create_grain_boundary_linear(config_params, builder_params_dict, expect
 
 COPPER = Materials.get_by_name_first_match("Copper")
 COPPER_LATTICE_CONSTANT = Material.create(COPPER).lattice.a * np.sqrt(2)  # FCC primitive to conventional cubic
+COPPER_WITH_DERIVED_PROPERTIES = {
+    **COPPER,
+    "derivedProperties": [{"name": "elemental_ratio", "element": "Cu", "value": 1.0}],
+}
 
 
 def get_maximum_displacement(cartesian_coordinates: np.ndarray, material: Material) -> float:
@@ -348,6 +352,7 @@ def test_create_grain_boundary_linear_symmetric_refused(layer, boundary_vector, 
     "create_grain_boundary, crystal, boundary",
     [
         (create_grain_boundary_planar_symmetric, COPPER, [3, 1, 0]),
+        (create_grain_boundary_planar_symmetric, COPPER_WITH_DERIVED_PROPERTIES, [3, 1, 0]),
         (create_grain_boundary_linear_symmetric, HEXAGONAL_BORON_NITRIDE, [3, 1]),
     ],
 )

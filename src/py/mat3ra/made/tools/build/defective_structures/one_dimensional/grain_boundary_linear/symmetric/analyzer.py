@@ -4,9 +4,6 @@ from typing import List, Optional
 
 import numpy as np
 from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
-from mat3ra.esse.models.materials_category_components.entities.reusable.three_dimensional.supercell import (
-    SupercellConfigurationSchema,
-)
 from pydantic import model_validator
 
 from ......analyze.interface.grain_boundary import SymmetricGrainBoundaryLinearAnalyzer
@@ -15,6 +12,7 @@ from ......build_components.entities.reusable.three_dimensional.mirror_stack.bui
 from ......build_components.entities.reusable.three_dimensional.mirrored_supercell.configuration import (
     MirroredSupercellConfiguration,
 )
+from ......build_components.entities.reusable.three_dimensional.supercell.configuration import SupercellConfiguration
 from ......modify import translate_by_vector, wrap_to_unit_cell
 from .builder import SymmetricGrainBoundaryLinearBuilder, get_columns_in_cell, get_network, get_ring_centre_layer
 from .configuration import SymmetricGrainBoundaryLinearConfiguration
@@ -82,7 +80,7 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         shift = cut * np.array(matrix[0]) / np.linalg.det(matrix) - np.array(ring_centre)
         crystal = wrap_to_unit_cell(translate_by_vector(self.layer, shift.tolist()))
         stack_components = (
-            SupercellConfigurationSchema(crystal=crystal.to_dict(), matrix=matrix),
+            SupercellConfiguration(crystal=crystal, matrix=matrix),
             MirroredSupercellConfiguration(
                 crystal=crystal, matrix=matrix, mirror_axis=MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS[self.homo_bonds][0]
             ),

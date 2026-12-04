@@ -24,8 +24,7 @@ class MirrorStackBuilder(InterfaceBuilder):
 
     def _generate(self, configuration: MirrorStackConfiguration) -> MaterialWithBuildMetadata:
         grain_configuration, mirrored_grain_configuration, vacuum_configuration = configuration.stack_components
-        crystal = Material.create(grain_configuration.crystal.model_dump(mode="json", exclude_none=True))
-        grain = supercell(crystal, unwrap(grain_configuration.matrix))
+        grain = supercell(grain_configuration.crystal, unwrap(grain_configuration.matrix))
         mirrored_grain_supercell = supercell(
             mirrored_grain_configuration.crystal, unwrap(mirrored_grain_configuration.matrix)
         )
