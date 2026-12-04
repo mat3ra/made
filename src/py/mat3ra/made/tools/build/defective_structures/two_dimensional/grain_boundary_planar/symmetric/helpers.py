@@ -42,7 +42,7 @@ def create_grain_boundary_planar_symmetric(
         rotation_axis=rotation_axis,
         target_angle=target_angle,
     )
-    boundary_plane = boundary_plane or analyzer.match_holders[match_id].boundary_plane
+    boundary_plane = boundary_plane or analyzer.match_holders[match_id].boundary
     matrix = analyzer.get_supercell_matrix(boundary_plane, number_of_periods_across)
     stack_components = (
         SupercellConfigurationSchema(crystal=crystal.to_dict(), matrix=matrix),

@@ -162,9 +162,11 @@ def minimum_image_distances(frac_coords: np.ndarray, lattice_vectors: np.ndarray
     return distances
 
 
+IMAGE_SHIFTS = np.array([(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+
+
 def get_in_plane_periodic_images(points_xy: np.ndarray, vectors_2d: np.ndarray) -> np.ndarray:
     """
     The 3x3 in-plane periodic images of `points_xy`, home cell included (block 4).
     """
-    shifts = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)]
-    return np.vstack([points_xy + i * vectors_2d[0] + j * vectors_2d[1] for i, j in shifts])
+    return np.vstack([points_xy + i * vectors_2d[0] + j * vectors_2d[1] for i, j in IMAGE_SHIFTS])

@@ -9,14 +9,13 @@ from scipy.sparse.csgraph import shortest_path
 from scipy.spatial import Delaunay, cKDTree
 
 from ......analyze.rings import HOME_BLOCK, get_columns
-from ......analyze.utils import get_in_plane_periodic_images
+from ......analyze.utils import IMAGE_SHIFTS, get_in_plane_periodic_images
 from ......build_components import MaterialWithBuildMetadata
 from ......build_components.entities.reusable.three_dimensional.mirror_stack.builder import MirrorStackBuilder
 from ......operations.core.unary import mirror, supercell
 from ......utils import unwrap
 from .configuration import SymmetricGrainBoundaryLinearConfiguration
 
-IMAGE_SHIFTS = np.array([(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)])
 SAME_CIRCLE_TOLERANCE = 1e-3
 # Second neighbours, at √3 × bond length, keep non-bonded atoms apart; bonds count in full.
 SECOND_NEIGHBOR_WEIGHT = 0.2

@@ -84,9 +84,9 @@ class GrainBoundaryPlanarAnalyzer(ZSLInterfaceAnalyzer):
         return self.get_strained_configurations()
 
 
-class SymmetricGrainBoundaryPlanarMatchHolder(InMemoryEntityPydantic):
+class SymmetricGrainBoundaryMatchHolder(InMemoryEntityPydantic):
     match_id: int
-    boundary_plane: List[int]
+    boundary: List[int]
     sigma: int
     angle: float
 
@@ -147,7 +147,7 @@ class SymmetricGrainBoundaryPlanarAnalyzer(InMemoryEntityPydantic):
         return float(2 * np.degrees(np.arccos(min(cosines.max(), 1.0))))
 
     @cached_property
-    def match_holders(self) -> List[SymmetricGrainBoundaryPlanarMatchHolder]:
+    def match_holders(self) -> List[SymmetricGrainBoundaryMatchHolder]:
         if self.rotation_axis is None or self.target_angle is None:
             raise ValueError("match_holders needs rotation_axis and target_angle.")
         planes = [
@@ -156,23 +156,13 @@ class SymmetricGrainBoundaryPlanarAnalyzer(InMemoryEntityPydantic):
             if plane @ self.rotation_axis == 0 and np.gcd.reduce(plane) == 1 and plane[np.flatnonzero(plane)[0]] > 0
         ]
         matches = [
-            dict(boundary_plane=plane.tolist(), sigma=self.get_sigma(plane), angle=angle)
+            dict(boundary=plane.tolist(), sigma=self.get_sigma(plane), angle=angle)
             for plane, angle in zip(planes, [self.get_tilt_angle(plane, self.rotation_axis) for plane in planes])
             if abs(angle - self.target_angle) <= self.angle_tolerance
         ]
         # Of equal Σ, the larger indices first: (310) before (130).
-        matches.sort(key=lambda match: (match["sigma"], [-index for index in match["boundary_plane"]]))
-        return [
-            SymmetricGrainBoundaryPlanarMatchHolder(match_id=match_id, **match)
-            for match_id, match in enumerate(matches)
-        ]
-
-
-class SymmetricGrainBoundaryLinearMatchHolder(InMemoryEntityPydantic):
-    match_id: int
-    boundary_vector: List[int]
-    sigma: int
-    angle: float
+        matches.sort(key=lambda match: (match["sigma"], [-index for index in match["boundary"]]))
+        return [SymmetricGrainBoundaryMatchHolder(match_id=match_id, **match) for match_id, match in enumerate(matches)]
 
 
 class SymmetricGrainBoundaryLinearAnalyzer(InMemoryEntityPydantic):
@@ -219,7 +209,7 @@ class SymmetricGrainBoundaryLinearAnalyzer(InMemoryEntityPydantic):
         return [[*across.tolist(), 0], [*along.tolist(), 0], [0, 0, 1]]
 
     @cached_property
-    def match_holders(self) -> List[SymmetricGrainBoundaryLinearMatchHolder]:
+    def match_holders(self) -> List[SymmetricGrainBoundaryMatchHolder]:
         if self.target_angle is None:
             raise ValueError("match_holders needs target_angle.")
         vectors = [[n, m] for n in range(1, self.max_index + 1) for m in range(n) if np.gcd(n, m) == 1]
@@ -228,8 +218,8 @@ class SymmetricGrainBoundaryLinearAnalyzer(InMemoryEntityPydantic):
         ]
         matches.sort(key=self.get_sigma)
         return [
-            SymmetricGrainBoundaryLinearMatchHolder(
-                match_id=match_id, boundary_vector=vector, sigma=self.get_sigma(vector), angle=self.get_angle(vector)
+            SymmetricGrainBoundaryMatchHolder(
+                match_id=match_id, boundary=vector, sigma=self.get_sigma(vector), angle=self.get_angle(vector)
             )
             for match_id, vector in enumerate(matches)
         ]

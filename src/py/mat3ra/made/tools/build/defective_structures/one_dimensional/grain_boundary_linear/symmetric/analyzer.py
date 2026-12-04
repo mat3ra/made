@@ -1,6 +1,6 @@
 from enum import Enum
 from functools import cached_property
-from typing import List, Literal, Optional
+from typing import List, Optional
 
 import numpy as np
 from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
@@ -25,8 +25,16 @@ class GrainBoundaryCoreEnum(str, Enum):
     four_eight = "4|8"
 
 
+class GrainBoundaryHomoBondsEnum(str, Enum):
+    alternating = "alternating"
+    polar = "polar"
+
+
 # Cuts in units of the spacing of ring-centre rows: through a row, and midway between two.
-MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS = {"alternating": (AxisEnum.y, (0.0,)), "polar": (AxisEnum.x, (0.0, 0.5))}
+MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS = {
+    GrainBoundaryHomoBondsEnum.alternating: (AxisEnum.y, (0.0,)),
+    GrainBoundaryHomoBondsEnum.polar: (AxisEnum.x, (0.0, 0.5)),
+}
 SLIDE_OFFSET_BY_CORE = {GrainBoundaryCoreEnum.five_seven: 0.5, GrainBoundaryCoreEnum.four_eight: 0.0}
 
 
@@ -49,7 +57,7 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
 
     boundary_vector: List[int]
     core: GrainBoundaryCoreEnum = GrainBoundaryCoreEnum.five_seven
-    homo_bonds: Literal["alternating", "polar"] = "alternating"
+    homo_bonds: GrainBoundaryHomoBondsEnum = GrainBoundaryHomoBondsEnum.alternating
     number_of_periods_across: Optional[int] = None
 
     @model_validator(mode="after")

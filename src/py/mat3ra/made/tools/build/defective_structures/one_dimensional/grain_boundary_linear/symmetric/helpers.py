@@ -1,10 +1,10 @@
-from typing import List, Literal, Optional, Union
+from typing import List, Optional, Union
 
 from mat3ra.made.material import Material
 
 from ......analyze.interface.grain_boundary import SymmetricGrainBoundaryLinearAnalyzer
 from ......build_components import MaterialWithBuildMetadata
-from .analyzer import GrainBoundaryCoreEnum, SymmetricGrainBoundaryLinearSlideAnalyzer
+from .analyzer import GrainBoundaryCoreEnum, GrainBoundaryHomoBondsEnum, SymmetricGrainBoundaryLinearSlideAnalyzer
 from .builder import SymmetricGrainBoundaryLinearBuilder
 
 
@@ -14,7 +14,7 @@ def create_grain_boundary_linear_symmetric(
     target_angle: Optional[float] = None,
     match_id: int = 0,
     core: Union[GrainBoundaryCoreEnum, str] = GrainBoundaryCoreEnum.five_seven,
-    homo_bonds: Literal["alternating", "polar"] = "alternating",
+    homo_bonds: Union[GrainBoundaryHomoBondsEnum, str] = GrainBoundaryHomoBondsEnum.alternating,
     number_of_periods_across: Optional[int] = None,
 ) -> MaterialWithBuildMetadata:
     """
@@ -31,7 +31,7 @@ def create_grain_boundary_linear_symmetric(
             the rebuilt bands.
     """
     analyzer = SymmetricGrainBoundaryLinearAnalyzer(layer=material, target_angle=target_angle)
-    boundary_vector = boundary_vector or analyzer.match_holders[match_id].boundary_vector
+    boundary_vector = boundary_vector or analyzer.match_holders[match_id].boundary
     slide_analyzer = SymmetricGrainBoundaryLinearSlideAnalyzer(
         layer=material,
         boundary_vector=boundary_vector,

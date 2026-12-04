@@ -247,7 +247,7 @@ def test_symmetric_grain_boundary_planar_analyzer(rotation_axis, target_angle, e
         crystal=Material.create(COPPER), rotation_axis=rotation_axis, target_angle=target_angle
     )
     match_holder = analyzer.match_holders[0]
-    assert match_holder.boundary_plane == expected_boundary_plane
+    assert match_holder.boundary == expected_boundary_plane
     assert match_holder.sigma == expected_sigma
 
 
@@ -307,7 +307,7 @@ def test_create_grain_boundary_linear_symmetric(layer, boundary_vector, core, ho
 )
 def test_symmetric_grain_boundary_linear_analyzer(layer, target_angle, expected_boundary_vector):
     analyzer = SymmetricGrainBoundaryLinearAnalyzer(layer=Material.create(layer), target_angle=target_angle)
-    assert analyzer.match_holders[0].boundary_vector == expected_boundary_vector
+    assert analyzer.match_holders[0].boundary == expected_boundary_vector
 
 
 @pytest.mark.parametrize(
