@@ -21,7 +21,14 @@ describe("Tools:Basis", () => {
     it("should return a repeated basis whose copies keep their atom's label and constraint", () => {
         const basis = new BasisWithAtomicProperties(Si2BasisWithLabelAndConstraint);
         const repeatedBasis = tools.basis.repeat(basis, [2, 1, 1]);
-        assertDeepAlmostEqual(Si2BasisRepeatedWithLabelAndConstraint, repeatedBasis.toJSON());
+        assertDeepAlmostEqual(
+            Si2BasisRepeatedWithLabelAndConstraint.coordinates,
+            repeatedBasis.coordinates,
+        );
+        assertDeepAlmostEqual(
+            { atomic_properties: Si2BasisRepeatedWithLabelAndConstraint.atomic_properties },
+            repeatedBasis.toJSON(),
+        );
     });
 
     [

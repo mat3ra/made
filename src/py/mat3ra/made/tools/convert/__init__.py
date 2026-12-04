@@ -76,7 +76,9 @@ def from_pymatgen(structure: Union[PymatgenStructure, PymatgenInterface]) -> Dic
     __round__ = RoundNumericValuesMixin.round_array_or_number
     basis = {
         "elements": [{"id": i, "value": str(site.specie)} for i, site in enumerate(structure.sites)],
-        "coordinates": [{"id": i, "value": site.frac_coords.tolist()} for i, site in enumerate(structure.sites)],
+        "coordinates": [
+            {"id": i, "value": __round__(list(site.frac_coords))} for i, site in enumerate(structure.sites)
+        ],
         "units": "crystal",
         # `cell` is assigned by the `lattice` object during Material initialization
         # "cell": __round__(structure.lattice.matrix.tolist()),

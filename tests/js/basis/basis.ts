@@ -120,7 +120,7 @@ describe("Basis", () => {
             ...Si2Basis,
             coordinates: [
                 { id: 0, value: [1.05, 0.25, 0.25] },
-                { id: 1, value: [0, 0, 0.9999999999] },
+                { id: 1, value: [1, 0, 0.9999999999] },
             ],
             units: "crystal",
         });
