@@ -42,8 +42,9 @@ class AtomicLayersUniqueRepeatedBuilder(CrystalLatticePlanesBuilder):
             # Rotation of basis around [1,0,0] yielded the same material, probably due to the symmetry of unit cell.
             # rotation around X and Z simultaneously gives the mirroring effect. (x,y,z) ⟶ (z,−y,x)
             vectors = np.array(material_translated_wrapped.lattice.vector_arrays)
-            # the 180 degree rotation about [1,0,1] as the integer operator it is on this cell, about the cell centre
-            operator = np.rint(vectors @ ROTATION_180_ABOUT_X_PLUS_Z.T @ np.linalg.inv(vectors))
+            # the 180 degree rotation about [1,0,1] about the cell centre; entries that are integers are snapped
+            operator = vectors @ ROTATION_180_ABOUT_X_PLUS_Z.T @ np.linalg.inv(vectors)
+            operator = np.where(np.isclose(operator, np.rint(operator), atol=1e-6), np.rint(operator), operator)
             material_translated_wrapped.basis.transform_by_matrix(operator.tolist())
             centre_shift = 0.5 * (np.ones(3) - np.ones(3) @ operator)
             material_translated_wrapped = translate_by_vector(material_translated_wrapped, centre_shift.tolist())
