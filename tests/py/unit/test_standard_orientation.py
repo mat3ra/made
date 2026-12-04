@@ -5,8 +5,10 @@ import pytest
 from mat3ra.made.cell.primitive_cell import PRIMITIVE_CELLS
 from mat3ra.made.lattice import Lattice
 
-# lattice parameters are held to 6 decimals; derived cells agree to within 1e-5
-TOLERANCE = 1e-5
+TOLERANCE = 1e-6
+ANGLE_TOLERANCE = 1e-4
+# ORCC conventional parameters are derived through angles stored to 4 decimals
+CONVENTIONAL_TOLERANCE = 2e-6
 
 # Conventional parameters per type, generic enough to have no accidental extra symmetry.
 CONVENTIONAL_PARAMETERS = {
@@ -49,16 +51,19 @@ def lattice_from_parameters(lattice_type):
 @pytest.mark.parametrize("lattice_type", list(CONVENTIONAL_PARAMETERS))
 def test_vectors_are_the_standard_primitive_cell_of_the_type(lattice_type):
     lattice = lattice_from_parameters(lattice_type)
-    assert np.allclose(lattice.vector_arrays_in_standard_orientation, standard_cell(lattice_type), atol=1e-6)
+    assert np.allclose(lattice.vector_arrays_in_standard_orientation, standard_cell(lattice_type), atol=TOLERANCE)
 
 
 @pytest.mark.parametrize("lattice_type", list(CONVENTIONAL_PARAMETERS))
 def test_the_orientation_is_a_rotation_of_the_generic_vectors(lattice_type):
     lattice = lattice_from_parameters(lattice_type)
-    generic = np.array(lattice.vector_arrays)
-    standard = np.array(lattice.vector_arrays_in_standard_orientation)
-    assert np.allclose(standard @ standard.T, generic @ generic.T, rtol=TOLERANCE, atol=TOLERANCE)
-    assert np.linalg.det(standard) == pytest.approx(np.linalg.det(generic), rel=TOLERANCE)
+    standard = lattice.vector_arrays_in_standard_orientation
+    rotated = Lattice.from_vectors_array(standard)
+    assert [rotated.a, rotated.b, rotated.c] == pytest.approx([lattice.a, lattice.b, lattice.c], abs=TOLERANCE)
+    assert [rotated.alpha, rotated.beta, rotated.gamma] == pytest.approx(
+        [lattice.alpha, lattice.beta, lattice.gamma], abs=ANGLE_TOLERANCE
+    )
+    assert np.sign(np.linalg.det(standard)) == np.sign(np.linalg.det(lattice.vector_arrays))
 
 
 def test_a_lattice_not_shaped_like_its_type_keeps_its_vectors():
@@ -79,4 +84,6 @@ def test_the_generic_vectors_are_unchanged():
 )
 def test_conventional_lattice_parameters(lattice_type, conventional):
     parameters = lattice_from_parameters(lattice_type).conventional_lattice_parameters
-    assert [parameters.a, parameters.b, parameters.c] == pytest.approx(list(conventional.values()), abs=TOLERANCE)
+    assert [parameters.a, parameters.b, parameters.c] == pytest.approx(
+        list(conventional.values()), abs=CONVENTIONAL_TOLERANCE
+    )
