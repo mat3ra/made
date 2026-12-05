@@ -280,6 +280,16 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
         home_corners = simplices[self.get_home_triangles(simplices)].ravel() % len(self.centres)
         return np.bincount(home_corners, minlength=len(self.centres))
 
+    def get_unpartnered_defect_rings(self, simplices: np.ndarray) -> np.ndarray:
+        # Defect rings sharing no edge with a defect ring of another size: "5|7" names a 5 and a 7 sharing an edge.
+        ring_sizes = self.get_ring_sizes(simplices)
+        home_simplices = simplices[self.get_home_triangles(simplices)]
+        edges = (home_simplices[:, [[0, 1], [1, 2], [2, 0]]] % len(self.centres)).reshape(-1, 2)
+        edges = np.vstack([edges, edges[:, ::-1]])
+        first, second = ring_sizes[edges].T
+        partnered = edges[(first != 6) & (second != 6) & (first != second), 0]
+        return np.setdiff1d(np.flatnonzero(ring_sizes != 6), partnered)
+
     def get_diagonal(self, corners: List[int]) -> tuple:
         # (centre, centre, cell shift between them): the same in every periodic copy.
         images, centres = np.divmod(corners, len(self.centres))
@@ -396,7 +406,7 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
     @cached_property
     def network(self) -> tuple:
         """
-        ((homo bonds, longest bond), sites, bonds, site of each column, ring sizes) of the triangulation with the lowest
+        ((homo bonds, longest bond), sites, bonds, site of each column, simplices) of the triangulation with the lowest
         score: the fewest homo bonds (B–B, N–N cost energy), then the least strained (the shortest longest bond).
         """
         points, triangulations = self.triangulations
@@ -408,6 +418,5 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
             site_elements[site_of_column] = self.column_elements
             homo_bonds = int(np.sum(site_elements[bonds[:, 0]] == site_elements[bonds[:, 1]]))
             longest_bond = float(np.linalg.norm(self.get_bond_vectors(sites, bonds, self.cell), axis=1).max())
-            ring_sizes = self.get_ring_sizes(simplices)
-            networks.append(((homo_bonds, longest_bond), sites, bonds, site_of_column, ring_sizes))
+            networks.append(((homo_bonds, longest_bond), sites, bonds, site_of_column, simplices))
         return min(networks, key=lambda network: network[0])

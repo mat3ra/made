@@ -38,9 +38,10 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
     """
     The configuration of a boundary vector: the layer moved so that a ring centre is at the origin (and, for "polar",
     by the cut), grain 2 slid along the line by k·P/4N. core is the ring sizes at each line ("5|7", "4|8", ...); of the
-    networks whose defect rings are the core's, the fewest homo bonds, then the smallest longest bond. homo_bonds
-    "alternating" mirrors along the line (each line carries both kinds), "polar" across it (one kind per line); h-BN
-    (4,1), (5,1) keep both kinds at both lines either way.
+    networks whose defect rings are the core's, each sharing an edge with one of another size, the fewest defect rings
+    (an extra pair is a dislocation dipole), then homo bonds, then the smallest longest bond. homo_bonds "alternating"
+    mirrors along the line (each line carries both kinds), "polar" across it (one kind per line); h-BN (4,1), (5,1)
+    keep both kinds at both lines either way.
     """
 
     boundary_vector: List[int]
@@ -89,8 +90,8 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
 
     def get_candidates(self, cut: float) -> List[tuple]:
         """
-        ((homo bonds, longest bond), cut, slide) of each slide whose defect rings are the core's. Grain 2's columns and
-        ring centres are shifted within one stack, which is built once, instead of one stack per slide.
+        ((defect rings, homo bonds, longest bond), cut, slide) of each slide whose defect rings are the core's. Grain
+        2's columns and ring centres are shifted within one stack, which is built once, instead of one stack per slide.
         """
         configuration = self.get_configuration(cut, 0.0)
         grains = MirrorStackBuilder().get_material(configuration)
@@ -108,9 +109,12 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
                 centres=self.slide_second_grain(centres, slide, cell),
                 cell=cell,
             )
-            score, *_, ring_sizes = network_analyzer.network
-            if set(ring_sizes[ring_sizes != 6]) == {int(size) for size in self.core.split("|")}:
-                candidates.append((score, cut, slide))
+            score, *_, simplices = network_analyzer.network
+            ring_sizes = network_analyzer.get_ring_sizes(simplices)
+            if set(ring_sizes[ring_sizes != 6]) == {int(size) for size in self.core.split("|")} and not len(
+                network_analyzer.get_unpartnered_defect_rings(simplices)
+            ):
+                candidates.append(((int(np.sum(ring_sizes != 6)), *score), cut, slide))
         return candidates
 
     @cached_property

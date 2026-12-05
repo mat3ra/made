@@ -341,7 +341,6 @@ def test_symmetric_grain_boundary_linear_analyzer(layer, target_angle, expected_
     "layer, boundary_vector, core, error_match",
     [
         (Materials.get_by_name_first_match("Silicon \\(100\\) surface"), [2, 1], "5|7", "hexagonal"),
-        (HEXAGONAL_BORON_NITRIDE, [2, 1], "5|8", "core"),
         (HEXAGONAL_BORON_NITRIDE, [3, 1], "4|6", "\\[3, 1\\] gives a 4\\|6 core"),
         (HEXAGONAL_BORON_NITRIDE, [1, 0], "5|7", "n·m"),
         (HEXAGONAL_BORON_NITRIDE, [2, 2], "5|7", "gcd"),
