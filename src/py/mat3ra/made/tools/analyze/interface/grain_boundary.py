@@ -281,7 +281,7 @@ class SymmetricGrainBoundaryLinearNetworkAnalyzer(BaseModel):
         return np.bincount(home_corners, minlength=len(self.centres))
 
     def get_unpartnered_defect_rings(self, simplices: np.ndarray) -> np.ndarray:
-        # Defect rings sharing no edge with a defect ring of another size: "5|7" names a 5 and a 7 sharing an edge.
+        """Defect rings sharing no edge with a defect ring of another size: "5|7" names a 5 and a 7 sharing an edge."""
         ring_sizes = self.get_ring_sizes(simplices)
         home_simplices = simplices[self.get_home_triangles(simplices)]
         edges = (home_simplices[:, [[0, 1], [1, 2], [2, 0]]] % len(self.centres)).reshape(-1, 2)

@@ -294,6 +294,7 @@ FOUR_EIGHT: list = [("4|8", {}), ("4|8", {})]
     "layer, boundary_vector, core, homo_bonds, angle, rings_by_line",
     [
         (GRAPHENE_LAYER, [2, 1], "5|7", "alternating", 21.79, FIVE_SEVEN),
+        (GRAPHENE_LAYER, [4, 3], "5|7", "alternating", 9.43, FIVE_SEVEN),
         (HEXAGONAL_BORON_NITRIDE, [3, 1], "5|7", "alternating", 32.20, [("5|5|7|7", {"B": 1, "N": 1})] * 2),
         (HEXAGONAL_BORON_NITRIDE, [3, 2], "5|7", "alternating", 13.17, [("5|7", {"B": 2, "N": 2})] * 2),
         (HEXAGONAL_BORON_NITRIDE, [4, 1], "5|7", "alternating", 38.21, [("5|5|7|7", {"B": 1, "N": 1})] * 2),
@@ -346,6 +347,7 @@ def test_symmetric_grain_boundary_linear_analyzer(layer, target_angle, expected_
         (HEXAGONAL_BORON_NITRIDE, [2, 2], "5|7", "gcd"),
         (HEXAGONAL_BORON_NITRIDE, [1, -1], "5|7", "n\\+m"),
         (HEXAGONAL_BORON_NITRIDE, [1, 1], "5|7", "0° tilt"),
+        (HEXAGONAL_BORON_NITRIDE, [1, 1], "7|5", "0° tilt"),
         (Materials.get_by_name_first_match("Molybdenum Disulfide"), [2, 1], "5|7", "hexagonal layer"),
     ],
 )

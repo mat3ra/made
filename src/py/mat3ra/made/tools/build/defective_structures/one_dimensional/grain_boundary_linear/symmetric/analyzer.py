@@ -37,11 +37,11 @@ MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS = {
 class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnalyzer):
     """
     The configuration of a boundary vector: the layer moved so that a ring centre is at the origin (and, for "polar",
-    by the cut), grain 2 slid along the line by k·P/4N. core is the ring sizes at each line ("5|7", "4|8", ...); of the
-    networks whose defect rings are the core's, each sharing an edge with one of another size, the fewest defect rings
-    (an extra pair is a dislocation dipole), then homo bonds, then the smallest longest bond. homo_bonds "alternating"
-    mirrors along the line (each line carries both kinds), "polar" across it (one kind per line); h-BN (4,1), (5,1)
-    keep both kinds at both lines either way.
+    by the cut), grain 2 slid along the line by k·P/4N. core names the defect ring sizes ("5|7", "4|8", ...), in any
+    order and count; of the networks whose defect rings are the core's, each sharing an edge with one of another size,
+    the fewest defect rings (an extra pair is a dislocation dipole), then homo bonds, then the smallest longest bond.
+    homo_bonds "alternating" mirrors along the line (each line carries both kinds), "polar" across it (one kind per
+    line); h-BN (4,1), (5,1) keep both kinds at both lines either way.
     """
 
     boundary_vector: List[int]
@@ -54,7 +54,7 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         n, m = self.boundary_vector
         if n * m == 0 or n + m == 0 or np.gcd(n, m) != 1:
             raise ValueError(f"A boundary vector (n,m) needs n·m·(n+m) ≠ 0 and gcd(n,m) = 1; ({n},{m}) is not one.")
-        if n == m and self.core == "5|7":
+        if n == m and self.core_ring_sizes == {5, 7}:
             raise ValueError(f"A 5|7 core needs n ≠ m: ({n},{m}) is a 0° tilt, which has no dislocations.")
         # Each grain keeps a row of atoms beyond the settled bands (two lattice constants of each line) to anchor them.
         vectors = np.array(self.layer.lattice.vector_arrays)
@@ -88,6 +88,10 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         xy_shift = [slide * self.get_period(self.boundary_vector), 0.0]
         return SymmetricGrainBoundaryLinearConfiguration(stack_components=stack_components, xy_shift=xy_shift)
 
+    @cached_property
+    def core_ring_sizes(self) -> set:
+        return {int(size) for size in self.core.split("|")}
+
     def get_candidates(self, cut: float) -> List[tuple]:
         """
         ((defect rings, homo bonds, longest bond), cut, slide) of each slide whose defect rings are the core's. Grain
@@ -111,9 +115,8 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
             )
             score, *_, simplices = network_analyzer.network
             ring_sizes = network_analyzer.get_ring_sizes(simplices)
-            if set(ring_sizes[ring_sizes != 6]) == {int(size) for size in self.core.split("|")} and not len(
-                network_analyzer.get_unpartnered_defect_rings(simplices)
-            ):
+            unpartnered_defect_rings = network_analyzer.get_unpartnered_defect_rings(simplices)
+            if set(ring_sizes[ring_sizes != 6]) == self.core_ring_sizes and unpartnered_defect_rings.size == 0:
                 candidates.append(((int(np.sum(ring_sizes != 6)), *score), cut, slide))
         return candidates
 
