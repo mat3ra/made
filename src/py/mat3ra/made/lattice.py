@@ -1,3 +1,4 @@
+import json
 import math
 from typing import List, Optional
 
@@ -10,13 +11,15 @@ from mat3ra.esse.models.properties_directory.structural.lattice import (
     LatticeUnitsSchema,
 )
 from mat3ra.utils.mixins import RoundNumericValuesMixin
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 from .cell import Cell
 from .cell.conventional_cell import PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS
 from .cell.primitive_cell import PRIMITIVE_CELLS
+from .data_helper import DATA_DIR
 
 COORDINATE_TOLERANCE = 6
+PRECISION = json.loads((DATA_DIR / "constants.json").read_text())["precision"]
 
 
 def cell_distances(vectors: np.ndarray) -> np.ndarray:
@@ -55,6 +58,17 @@ class Lattice(RoundNumericValuesMixin, LatticeSchemaVectorless, InMemoryEntityPy
     alpha: float = 90.0
     beta: float = alpha
     gamma: float = alpha
+
+    @model_validator(mode="before")
+    def round_lengths_and_angles(cls, values):
+        values = dict(values)
+        for key in ("a", "b", "c"):
+            if key in values:
+                values[key] = cls.round_array_or_number(values[key], PRECISION["latticeLengths"])
+        for key in ("alpha", "beta", "gamma"):
+            if key in values:
+                values[key] = cls.round_array_or_number(values[key], PRECISION["latticeAngles"])
+        return values
 
     @property
     def vectors(self) -> LatticeVectors:

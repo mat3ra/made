@@ -14,6 +14,7 @@ import * as lodash from "lodash";
 import { Cell } from "../cell/cell";
 import { PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS } from "../cell/conventional_cell";
 import { getPrimitiveLatticeVectorsFromConfig } from "../cell/primitive_cell";
+import constants from "../data/constants.json";
 import { LATTICE_TYPE_CONFIGS } from "./lattice_types";
 import { UnitCell, UnitCellProps } from "./unit_cell";
 
@@ -79,8 +80,18 @@ export class Lattice extends InMemoryEntity<LatticeEntitySchema> implements Latt
     units: LatticeSchema["units"];
 
     constructor(config: LatticeSchema = Lattice.defaultConfig) {
-        super(config);
-        const { a, b, c, alpha, beta, gamma, units, type } = config;
+        const { latticeLengths, latticeAngles } = constants.precision;
+        const roundedConfig = {
+            ...config,
+            a: Utils.math.roundCustom(config.a, latticeLengths),
+            b: Utils.math.roundCustom(config.b, latticeLengths),
+            c: Utils.math.roundCustom(config.c, latticeLengths),
+            alpha: Utils.math.roundCustom(config.alpha, latticeAngles),
+            beta: Utils.math.roundCustom(config.beta, latticeAngles),
+            gamma: Utils.math.roundCustom(config.gamma, latticeAngles),
+        };
+        super(roundedConfig);
+        const { a, b, c, alpha, beta, gamma, units, type } = roundedConfig;
         this.a = a;
         this.b = b;
         this.c = c;
