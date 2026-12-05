@@ -42,6 +42,7 @@ def test_create_supercell_preserves_prior_build_metadata():
     result_build_types = [step.configuration.get("type") for step in supercell_material.metadata.build]
     assert result_build_types[:-1] == prior_build_types
     assert result_build_types[-1] == "SupercellConfiguration"
+    assert "crystal" not in supercell_material.metadata.build[-1].configuration
     assert supercell_material.metadata.to_dict().get("boundaryConditions") == material.metadata.to_dict().get(
         "boundaryConditions"
     )

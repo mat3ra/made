@@ -27,6 +27,9 @@ from .build.compound_pristine_structures.two_dimensional.interface.zsl.helpers i
 
 # Defective Structures
 from .build.defective_structures.one_dimensional.grain_boundary_linear.helpers import create_grain_boundary_linear
+from .build.defective_structures.one_dimensional.grain_boundary_linear.symmetric.helpers import (
+    create_grain_boundary_linear_symmetric,
+)
 from .build.defective_structures.three_dimensional.solid_solution.helpers import create_solid_solution
 from .build.defective_structures.two_dimensional.adatom.helpers import (
     create_defect_adatom,
@@ -35,6 +38,9 @@ from .build.defective_structures.two_dimensional.adatom.helpers import (
 )
 from .build.defective_structures.two_dimensional.adatom.types import AdatomDefectDict
 from .build.defective_structures.two_dimensional.grain_boundary_planar.helpers import create_grain_boundary_planar
+from .build.defective_structures.two_dimensional.grain_boundary_planar.symmetric.helpers import (
+    create_grain_boundary_planar_symmetric,
+)
 from .build.defective_structures.two_dimensional.island.helpers import create_defect_island, get_coordinate_condition
 from .build.defective_structures.two_dimensional.terrace.helpers import create_defect_terrace
 from .build.defective_structures.zero_dimensional.pair_defect.helpers import create_defect_pair
@@ -145,7 +151,9 @@ __all__ = [
     "create_interface_twisted",
     # Grain Boundary Functions
     "create_grain_boundary_planar",
+    "create_grain_boundary_planar_symmetric",
     "create_grain_boundary_linear",
+    "create_grain_boundary_linear_symmetric",
     # Passivation Functions
     "passivate_surface",
     "passivate_dangling_bonds",

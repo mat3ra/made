@@ -3,7 +3,9 @@ from typing import List
 import numpy as np
 from mat3ra.code.vector import Vector3D
 from mat3ra.esse.models.core.abstract.matrix_3x3 import Matrix3x3Schema
+from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
 from mat3ra.made.material import Material
+from mat3ra.made.utils import AXIS_TO_INDEX_MAP
 
 from ...build_components.metadata import MaterialWithBuildMetadata
 from ...build_components.operations.core.modifications.perturb import FunctionHolder
@@ -172,3 +174,28 @@ def rotate(material: Material, axis: List[int], angle: float, wrap: bool = True)
     if original_is_in_cartesian_units:
         new_material.to_cartesian()
     return new_material
+
+
+def mirror(material: Material, axis: AxisEnum) -> MaterialWithBuildMetadata:
+    """
+    Reflect the basis across the plane of the other two lattice vectors: the crystal coordinate along the axis is
+    reversed and wrapped. Lattice vectors are not modified, so this is a reflection only when the axis vector is
+    orthogonal to the other two; otherwise a ValueError is raised.
+
+    Args:
+        material (Material): The material to mirror.
+        axis (AxisEnum): The lattice vector whose crystal coordinate is reversed.
+    Returns:
+        MaterialWithBuildMetadata: The mirrored material.
+    """
+    index = AXIS_TO_INDEX_MAP[axis.value]
+    vectors = np.array(material.lattice.vector_arrays)
+    unit_vectors = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+    if not np.allclose(np.delete(unit_vectors, index, axis=0) @ unit_vectors[index], 0.0, atol=1e-5):
+        raise ValueError(f"Lattice vector {axis.value} of {material.name} is not orthogonal to the other two.")
+    new_material = material.clone()
+    new_material.to_crystal()
+    coordinates = np.array(new_material.basis.coordinates.values)
+    coordinates[:, index] *= -1
+    new_material.set_coordinates(coordinates.tolist())
+    return wrap_to_unit_cell(new_material)
