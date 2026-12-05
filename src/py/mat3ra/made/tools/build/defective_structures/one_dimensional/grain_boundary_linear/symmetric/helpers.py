@@ -4,7 +4,7 @@ from mat3ra.made.material import Material
 
 from ......analyze.interface.grain_boundary import SymmetricGrainBoundaryLinearAnalyzer
 from ......build_components import MaterialWithBuildMetadata
-from .analyzer import GrainBoundaryCoreEnum, GrainBoundaryHomoBondsEnum, SymmetricGrainBoundaryLinearSlideAnalyzer
+from .analyzer import GrainBoundaryHomoBondsEnum, SymmetricGrainBoundaryLinearSlideAnalyzer
 from .builder import SymmetricGrainBoundaryLinearBuilder
 
 
@@ -13,7 +13,7 @@ def create_grain_boundary_linear_symmetric(
     boundary_vector: Optional[List[int]] = None,
     target_angle: Optional[float] = None,
     match_id: int = 0,
-    core: Union[GrainBoundaryCoreEnum, str] = GrainBoundaryCoreEnum.five_seven,
+    core: str = "5|7",
     homo_bonds: Union[GrainBoundaryHomoBondsEnum, str] = GrainBoundaryHomoBondsEnum.alternating,
     number_of_periods_across: Optional[int] = None,
 ) -> MaterialWithBuildMetadata:
@@ -25,7 +25,7 @@ def create_grain_boundary_linear_symmetric(
         material: The hexagonal layer.
         boundary_vector: (n,m) in the chiral basis; if None, found from target_angle.
         target_angle, match_id: See SymmetricGrainBoundaryLinearAnalyzer; match_id picks one of its vectors, by Σ.
-        core: "5|7" or "4|8", the dislocation core at each line.
+        core: The ring sizes at each line, e.g. "5|7", "4|8".
         homo_bonds: "alternating" (both kinds at each line) or "polar" (B–B at one line, N–N at the other).
         number_of_periods_across: Repeats of the grain across the line; None for the fewest that leave atoms beyond
             the rebuilt bands.

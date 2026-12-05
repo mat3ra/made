@@ -22,11 +22,6 @@ from .builder import SymmetricGrainBoundaryLinearBuilder
 from .configuration import SymmetricGrainBoundaryLinearConfiguration
 
 
-class GrainBoundaryCoreEnum(str, Enum):
-    five_seven = "5|7"
-    four_eight = "4|8"
-
-
 class GrainBoundaryHomoBondsEnum(str, Enum):
     alternating = "alternating"
     polar = "polar"
@@ -37,20 +32,19 @@ MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS = {
     GrainBoundaryHomoBondsEnum.alternating: (AxisEnum.y, (0.0,)),
     GrainBoundaryHomoBondsEnum.polar: (AxisEnum.x, (0.0, 0.5)),
 }
-SLIDE_OFFSET_BY_CORE = {GrainBoundaryCoreEnum.five_seven: 0.5, GrainBoundaryCoreEnum.four_eight: 0.0}
 
 
 class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnalyzer):
     """
     The configuration of a boundary vector: the layer moved so that a ring centre is at the origin (and, for "polar",
-    by the cut), grain 2 slid along the line. Slides (k + ½)·P/2N for a 5|7 core, k·P/2N for 4|8; of the networks whose
-    defect rings are the core's, the fewest homo bonds, then the smallest longest bond. homo_bonds "alternating" mirrors
-    along the line (each line carries both kinds), "polar" across it (one kind per line); h-BN (4,1), (5,1) keep both
-    kinds at both lines either way.
+    by the cut), grain 2 slid along the line by k·P/4N. core is the ring sizes at each line ("5|7", "4|8", ...); of the
+    networks whose defect rings are the core's, the fewest homo bonds, then the smallest longest bond. homo_bonds
+    "alternating" mirrors along the line (each line carries both kinds), "polar" across it (one kind per line); h-BN
+    (4,1), (5,1) keep both kinds at both lines either way.
     """
 
     boundary_vector: List[int]
-    core: GrainBoundaryCoreEnum = GrainBoundaryCoreEnum.five_seven
+    core: str = "5|7"
     homo_bonds: GrainBoundaryHomoBondsEnum = GrainBoundaryHomoBondsEnum.alternating
     number_of_periods_across: Optional[int] = None
 
@@ -59,7 +53,7 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         n, m = self.boundary_vector
         if n * m == 0 or n + m == 0 or np.gcd(n, m) != 1:
             raise ValueError(f"A boundary vector (n,m) needs n·m·(n+m) ≠ 0 and gcd(n,m) = 1; ({n},{m}) is not one.")
-        if n == m and self.core == GrainBoundaryCoreEnum.five_seven:
+        if n == m and self.core == "5|7":
             raise ValueError(f"A 5|7 core needs n ≠ m: ({n},{m}) is a 0° tilt, which has no dislocations.")
         # Each grain keeps a row of atoms beyond the settled bands (two lattice constants of each line) to anchor them.
         vectors = np.array(self.layer.lattice.vector_arrays)
@@ -104,10 +98,10 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         ring_centres = SymmetricGrainBoundaryLinearBuilder().get_ring_centres(configuration)
         centres = RingsAnalyzer(material=ring_centres).columns_in_cell[0]
         n, m = self.boundary_vector
-        number_of_slides = 2 * (n * n + n * m + m * m)
+        number_of_slides = 4 * (n * n + n * m + m * m)
         candidates: List[tuple] = []
         for step in range(number_of_slides):
-            slide = (step + SLIDE_OFFSET_BY_CORE[self.core]) / number_of_slides
+            slide = step / number_of_slides
             network_analyzer = SymmetricGrainBoundaryLinearNetworkAnalyzer(
                 columns=self.slide_second_grain(columns, slide, cell),
                 column_elements=column_elements,
@@ -115,12 +109,15 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
                 cell=cell,
             )
             score, *_, ring_sizes = network_analyzer.network
-            if set(ring_sizes[ring_sizes != 6]) == {int(size) for size in self.core.value.split("|")}:
+            if set(ring_sizes[ring_sizes != 6]) == {int(size) for size in self.core.split("|")}:
                 candidates.append((score, cut, slide))
         return candidates
 
     @cached_property
     def configuration(self) -> SymmetricGrainBoundaryLinearConfiguration:
         cuts = MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS[self.homo_bonds][1]
-        _, cut, slide = min(candidate for cut in cuts for candidate in self.get_candidates(cut))
+        candidates = [candidate for cut in cuts for candidate in self.get_candidates(cut)]
+        if not candidates:
+            raise ValueError(f"No slide of the boundary vector {self.boundary_vector} gives a {self.core} core.")
+        _, cut, slide = min(candidates)
         return self.get_configuration(cut, slide)
