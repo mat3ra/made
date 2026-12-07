@@ -11,4 +11,8 @@ from ......build_components.entities.reusable.three_dimensional.mirror_stack.con
 class SymmetricGrainBoundaryPlanarConfiguration(
     MirrorStackConfiguration, SymmetricGrainBoundaryPlanarConfigurationSchema
 ):
+    """
+    A supercell of a cubic crystal and its mirror image stacked across the boundary plane.
+    """
+
     type: str = "SymmetricGrainBoundaryPlanarConfiguration"

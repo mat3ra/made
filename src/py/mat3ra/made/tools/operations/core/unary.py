@@ -14,6 +14,9 @@ from ...modify import translate_by_vector, wrap_to_unit_cell
 from ...third_party import ase_make_supercell
 from ...utils import decorator_convert_supercell_matrix_2x2_to_3x3
 
+# Largest cosine between the mirror axis and the other lattice vectors that counts as orthogonal (about 0.0006°).
+ORTHOGONALITY_TOLERANCE = 1e-5
+
 
 def translate(material: Material, vector: Vector3D) -> Material:
     return translate_by_vector(material, vector, use_cartesian_coordinates=True)
@@ -179,8 +182,8 @@ def rotate(material: Material, axis: List[int], angle: float, wrap: bool = True)
 def mirror(material: Material, axis: AxisEnum) -> MaterialWithBuildMetadata:
     """
     Reflect the basis across the plane of the other two lattice vectors: the crystal coordinate along the axis is
-    reversed and wrapped. Lattice vectors are not modified, so this is a reflection only when the axis vector is
-    orthogonal to the other two; otherwise a ValueError is raised.
+    reversed, x → −x, and wrapped back into [0, 1). The lattice vectors stay as they are, so this is a reflection only
+    when the axis vector is orthogonal to the other two; otherwise a ValueError is raised.
 
     Args:
         material (Material): The material to mirror.
@@ -191,7 +194,7 @@ def mirror(material: Material, axis: AxisEnum) -> MaterialWithBuildMetadata:
     index = AXIS_TO_INDEX_MAP[axis.value]
     vectors = np.array(material.lattice.vector_arrays)
     unit_vectors = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
-    if not np.allclose(np.delete(unit_vectors, index, axis=0) @ unit_vectors[index], 0.0, atol=1e-5):
+    if not np.allclose(np.delete(unit_vectors, index, axis=0) @ unit_vectors[index], 0.0, atol=ORTHOGONALITY_TOLERANCE):
         raise ValueError(f"Lattice vector {axis.value} of {material.name} is not orthogonal to the other two.")
     new_material = material.clone()
     new_material.to_crystal()

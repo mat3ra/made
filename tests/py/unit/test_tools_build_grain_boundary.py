@@ -311,14 +311,14 @@ def test_create_grain_boundary_linear_symmetric(layer, boundary_vector, core, ho
     bond_length = SymmetricGrainBoundaryLinearAnalyzer.get_bond_length(material)
     grain_boundary = create_grain_boundary_linear_symmetric(material, boundary_vector, core=core, homo_bonds=homo_bonds)
 
-    assert SymmetricGrainBoundaryLinearAnalyzer.get_angle(boundary_vector) == pytest.approx(angle, abs=0.01)
+    assert SymmetricGrainBoundaryLinearAnalyzer.get_tilt_angle(boundary_vector) == pytest.approx(angle, abs=0.01)
     elements = grain_boundary.basis.elements.values
     assert len({elements.count(element) for element in elements}) == 1
     rings_analyzer = RingsAnalyzer(material=grain_boundary)
-    first, _, bond_vectors = rings_analyzer.get_bonds(1.2 * bond_length)
+    first, _, bond_vectors = rings_analyzer.get_bond_half_edges(1.2 * bond_length)
     assert np.all(np.bincount(first) == 3)
     assert np.allclose(np.linalg.norm(bond_vectors, axis=1), bond_length, rtol=BOND_LENGTH_TOLERANCE, atol=0)
-    assert rings_analyzer.get_rings_by_line(bond_length) == rings_by_line
+    assert rings_analyzer.get_defect_rings_and_homo_bonds_by_line(bond_length) == rings_by_line
 
     configuration = SymmetricGrainBoundaryLinearConfiguration(**grain_boundary.metadata.build[-1].configuration)
     rebuilt_grain_boundary = SymmetricGrainBoundaryLinearBuilder().get_material(configuration)

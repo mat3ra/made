@@ -7,5 +7,9 @@ from ..supercell.configuration import SupercellConfiguration
 
 
 class MirroredSupercellConfiguration(SupercellConfiguration, MirroredSupercellConfigurationSchema):
+    """
+    A supercell of crystal reflected along mirror_axis: the crystal coordinate along that lattice vector is reversed.
+    """
+
     type: str = "MirroredSupercellConfiguration"
     mirror_axis: AxisEnum

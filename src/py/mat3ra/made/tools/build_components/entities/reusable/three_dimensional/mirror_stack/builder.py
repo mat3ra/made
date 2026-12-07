@@ -13,16 +13,32 @@ from .configuration import MirrorStackConfiguration
 
 
 class MirrorStackBuilder(InterfaceBuilder):
+    """
+    Stacks two grains of one crystal side by side along x: a supercell and the mirror image of a supercell, then the
+    vacuum, if any.
+
+    The symmetric grain boundary builders extend it.
+    """
+
     _ConfigurationType = MirrorStackConfiguration
     _DefaultBuildParameters = InterfaceBuilderParameters(make_primitive=False)
 
     def _stack_grains(
         self, grain: Material, mirrored_grain: Material, configuration: MirrorStackConfiguration
     ) -> MaterialWithBuildMetadata:
-        # The interface's stack: grain = substrate (label 0), mirrored grain = film (label 1); vacuum comes after.
+        """
+        The two grains side by side along configuration.direction, stacked by the interface builder: grain as the
+        substrate (label 0), mirrored grain as the film (label 1).
+
+        Subclasses override it to rebuild the boundary.
+        """
         return super()._generate(configuration.model_copy(update={"stack_components": [grain, mirrored_grain]}))
 
     def _generate(self, configuration: MirrorStackConfiguration) -> MaterialWithBuildMetadata:
+        """
+        The supercell of the first component, the mirrored supercell of the second, stacked (_stack_grains), then the
+        vacuum of the third, if any.
+        """
         grain_configuration, mirrored_grain_configuration, vacuum_configuration = configuration.stack_components
         grain = supercell(grain_configuration.crystal, unwrap(grain_configuration.matrix))
         mirrored_grain_supercell = supercell(
@@ -35,10 +51,16 @@ class MirrorStackBuilder(InterfaceBuilder):
 
     @property
     def name_suffix(self) -> str:
+        """
+        Appended to the crystal's name.
+        """
         return "Mirror Stack"
 
     def _update_material_name(
         self, material: MaterialWithBuildMetadata, configuration: MirrorStackConfiguration
     ) -> MaterialWithBuildMetadata:
+        """
+        The crystal's name followed by name_suffix.
+        """
         material.name = f"{material.name}, {self.name_suffix}"
         return material

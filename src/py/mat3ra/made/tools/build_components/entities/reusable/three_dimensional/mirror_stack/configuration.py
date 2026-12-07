@@ -12,6 +12,10 @@ from ..supercell.configuration import SupercellConfiguration
 
 
 class MirrorStackConfiguration(InterfaceConfiguration, MirrorStackConfigurationSchema):
+    """
+    Two grains of one crystal and the vacuum, stacked along direction: a supercell, a mirrored supercell, a vacuum.
+    """
+
     type: str = "MirrorStackConfiguration"
     stack_components: Tuple[  # type: ignore[assignment]
         SupercellConfiguration, MirroredSupercellConfiguration, VacuumConfiguration

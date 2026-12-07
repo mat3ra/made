@@ -10,5 +10,9 @@ from ...base_builder import BaseConfigurationPydantic
 
 
 class SupercellConfiguration(SupercellConfigurationSchema, BaseConfigurationPydantic):
+    """
+    A supercell of crystal, matrix giving its lattice vectors in those of crystal.
+    """
+
     type: str = "SupercellConfiguration"
     crystal: Union[Material, MaterialWithBuildMetadata]

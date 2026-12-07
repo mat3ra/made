@@ -11,4 +11,8 @@ from ......build_components.entities.reusable.three_dimensional.mirror_stack.con
 class SymmetricGrainBoundaryLinearConfiguration(
     MirrorStackConfiguration, SymmetricGrainBoundaryLinearConfigurationSchema
 ):
+    """
+    A 2D layer and its mirror image stacked across the boundary line, grain 2 slid along it by xy_shift.
+    """
+
     type: str = "SymmetricGrainBoundaryLinearConfiguration"
