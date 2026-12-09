@@ -5,7 +5,9 @@ import numpy as np
 from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
 from mat3ra.esse.models.materials_category.defective_structures.one_dimensional.grain_boundary_linear.symmetric import (
     GrainBoundaryHomoBondsEnum,
-    SymmetricGrainBoundaryLinearConfigurationSchema,
+)
+from mat3ra.esse.models.materials_category_components.entities.auxiliary.one_dimensional.grain_boundary_core import (
+    GrainBoundaryCoreSchema,
 )
 from pydantic import model_validator
 
@@ -46,7 +48,7 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
     """
 
     boundary_vector: List[int]
-    core: SymmetricGrainBoundaryLinearConfigurationSchema.model_fields["core"].annotation = "5|7"  # type: ignore
+    core: GrainBoundaryCoreSchema = GrainBoundaryCoreSchema("5|7")
     homo_bonds: GrainBoundaryHomoBondsEnum = GrainBoundaryHomoBondsEnum.alternating
     number_of_periods_across: Optional[int] = None
 
@@ -111,7 +113,7 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
             mirror_axis=MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS[self.homo_bonds][0],
             xy_shift=[slide * self.get_boundary_period(self.boundary_vector), 0.0],
             boundary_vector=self.boundary_vector,
-            core=self.core,
+            core=self.core.root,
             homo_bonds=self.homo_bonds,
         )
 
@@ -120,7 +122,7 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         """
         The ring sizes named by core: {5, 7} for "5|7".
         """
-        return {int(size) for size in self.core.split("|")}
+        return {int(size) for size in self.core.root.split("|")}
 
     def get_core_matching_slides(self, cut: float) -> List[tuple]:
         """
@@ -166,6 +168,6 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         cuts = MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS[self.homo_bonds][1]
         candidates = [candidate for cut in cuts for candidate in self.get_core_matching_slides(cut)]
         if not candidates:
-            raise ValueError(f"No slide of the boundary vector {self.boundary_vector} gives a {self.core} core.")
+            raise ValueError(f"No slide of the boundary vector {self.boundary_vector} gives a {self.core.root} core.")
         _, cut, slide = min(candidates)
         return self.get_configuration_for_cut_and_slide(cut, slide)

@@ -16,7 +16,7 @@ classifiers = [
 ]
 dependencies = [
     "mat3ra-code",
-    "mat3ra-esse @ git+https://github.com/mat3ra/esse.git@dff70b969357be194b3bd8925d99f5ca86a26059",
+    "mat3ra-esse @ git+https://github.com/mat3ra/esse.git@71ac7ce56c425568ec9b7678f51679fe761ee3bd",
     "mat3ra-utils>=2026.7.8.post0",
     "numpy",
     # basis/__init__.py imports scipy.spatial at load time, and material.py
