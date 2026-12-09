@@ -15,8 +15,9 @@ from ...third_party import ase_make_supercell
 from ...utils import decorator_convert_supercell_matrix_2x2_to_3x3
 
 # Largest difference of the reflection in crystal coordinates from an integer matrix for which the plane counts as a
-# mirror plane of the lattice. The difference grows with the length ratio of the lattice vectors: 3e-5 for Cu (520)
-# repeated 10 times along the normal.
+# mirror plane of the lattice. The lattice is stored to about 1e-6 Angstrom, and the difference is about that times the
+# ratio of the longest to the shortest lattice vector, so 1e-4 holds up to a ratio of about 170; Cu (520) repeated 10
+# times along the normal (ratio 54) gives 3.1e-5.
 INTEGER_MATRIX_TOLERANCE = 1e-4
 
 

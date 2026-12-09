@@ -105,7 +105,7 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         crystal = wrap_to_unit_cell(translate_by_vector(self.layer, shift.tolist()))
         stack_components = (
             SupercellConfiguration(supercell_matrix=matrix),
-            VacuumConfiguration(size=0.0, crystal=crystal, direction=AxisEnum.x),
+            VacuumConfiguration(size=0.0, direction=AxisEnum.x),
         )
         return SymmetricGrainBoundaryLinearConfiguration(
             crystal=crystal,

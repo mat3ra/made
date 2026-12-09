@@ -14,7 +14,8 @@ from ..supercell.configuration import SupercellConfiguration
 
 class MirrorStackConfiguration(InterfaceConfiguration, MirrorStackConfigurationSchema):
     """
-    A supercell of crystal and its mirror image along mirror_axis, stacked along direction, then the vacuum.
+    A supercell of crystal and its mirror image across the plane of the two lattice vectors other than mirror_axis,
+    stacked along direction, then the vacuum.
     """
 
     type: str = "MirrorStackConfiguration"

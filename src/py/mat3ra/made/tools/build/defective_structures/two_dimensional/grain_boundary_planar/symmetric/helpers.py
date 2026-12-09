@@ -41,7 +41,7 @@ def create_grain_boundary_planar_symmetric(
     matrix = analyzer.get_supercell_matrix(boundary_plane, number_of_periods_across)
     stack_components = (
         SupercellConfiguration(supercell_matrix=matrix),
-        VacuumConfiguration(size=vacuum, crystal=crystal, direction=AxisEnum.x),
+        VacuumConfiguration(size=vacuum, direction=AxisEnum.x),
     )
     configuration = SymmetricGrainBoundaryPlanarConfiguration(
         crystal=crystal, stack_components=stack_components, mirror_axis=AxisEnum.x
