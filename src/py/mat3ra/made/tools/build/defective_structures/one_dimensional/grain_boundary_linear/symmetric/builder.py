@@ -39,13 +39,6 @@ class SymmetricGrainBoundaryLinearBuilder(MirrorStackBuilder):
 
     _ConfigurationType = SymmetricGrainBoundaryLinearConfiguration
 
-    @property
-    def name_suffix(self) -> str:
-        """
-        Appended to the layer's name.
-        """
-        return "Symmetric Grain Boundary"
-
     @staticmethod
     def get_settling_residuals(
         moving_positions: np.ndarray,
@@ -106,12 +99,11 @@ class SymmetricGrainBoundaryLinearBuilder(MirrorStackBuilder):
     ) -> MaterialWithBuildMetadata:
         """
         The ring centres of the stacked grains, one atom each: the ring-centre layer (RingsAnalyzer.ring_centre_layer)
-        made into the same supercells, mirrored and stacked as the atoms are.
+        made into the same supercell, mirrored and stacked as the atoms are.
         """
-        grain_configuration = configuration.stack_components[1]
-        ring_centre_layer = RingsAnalyzer(material=grain_configuration.crystal).ring_centre_layer
-        centres = supercell(ring_centre_layer, unwrap(grain_configuration.matrix))
-        return super()._stack_grains(centres, mirror(centres, grain_configuration.mirror_axis), configuration)
+        ring_centre_layer = RingsAnalyzer(material=configuration.crystal).ring_centre_layer
+        centres = supercell(ring_centre_layer, unwrap(configuration.stack_components[0].supercell_matrix))
+        return super()._stack_grains(centres, mirror(centres, configuration.mirror_axis), configuration)
 
     def _stack_grains(
         self, grain: Material, mirrored_grain: Material, configuration: SymmetricGrainBoundaryLinearConfiguration
@@ -133,7 +125,7 @@ class SymmetricGrainBoundaryLinearBuilder(MirrorStackBuilder):
             cell_lengths=cell_lengths,
         )
         _, sites, bonds, site_by_column, _ = network_analyzer.best_network
-        bond_length = SymmetricGrainBoundaryLinearAnalyzer.get_bond_length(configuration.stack_components[1].crystal)
+        bond_length = SymmetricGrainBoundaryLinearAnalyzer.get_bond_length(configuration.crystal)
         settled = self.get_settled_sites(sites, bonds, cell_lengths, bond_length)
         grains.to_crystal()
         coordinates = np.array(grains.basis.coordinates.values)

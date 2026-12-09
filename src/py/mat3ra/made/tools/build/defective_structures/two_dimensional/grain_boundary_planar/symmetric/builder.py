@@ -22,13 +22,6 @@ class SymmetricGrainBoundaryPlanarBuilder(MirrorStackBuilder):
 
     _ConfigurationType = SymmetricGrainBoundaryPlanarConfiguration
 
-    @property
-    def name_suffix(self) -> str:
-        """
-        Appended to the crystal's name.
-        """
-        return "Symmetric Grain Boundary"
-
     @staticmethod
     def get_minimum_image_distances(material: Material) -> np.ndarray:
         """

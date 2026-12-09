@@ -14,8 +14,10 @@ from ...modify import translate_by_vector, wrap_to_unit_cell
 from ...third_party import ase_make_supercell
 from ...utils import decorator_convert_supercell_matrix_2x2_to_3x3
 
-# Largest cosine between the mirror axis and the other lattice vectors that counts as orthogonal (about 0.0006°).
-ORTHOGONALITY_TOLERANCE = 1e-5
+# Largest difference of the reflection in crystal coordinates from an integer matrix for which the plane counts as a
+# mirror plane of the lattice. The difference grows with the length ratio of the lattice vectors: 3e-5 for Cu (520)
+# repeated 10 times along the normal.
+INTEGER_MATRIX_TOLERANCE = 1e-4
 
 
 def translate(material: Material, vector: Vector3D) -> Material:
@@ -181,24 +183,26 @@ def rotate(material: Material, axis: List[int], angle: float, wrap: bool = True)
 
 def mirror(material: Material, axis: AxisEnum) -> MaterialWithBuildMetadata:
     """
-    Reflect the basis across the plane of the other two lattice vectors: the crystal coordinate along the axis is
-    reversed, x → −x, and wrapped back into [0, 1). The lattice vectors stay as they are, so this is a reflection only
-    when the axis vector is orthogonal to the other two; otherwise a ValueError is raised.
+    Reflect the basis across the plane of the two lattice vectors other than axis, in the same cell.
+
+    The reflection is R = I − 2 n nᵀ in Cartesian coordinates, n the unit normal of the plane, and M = L R L⁻¹ in
+    crystal coordinates (f' = f M), L the lattice vectors as rows. The cell maps onto itself when M is an integer
+    matrix, the plane being a mirror plane of the lattice; otherwise a ValueError is raised.
 
     Args:
         material (Material): The material to mirror.
-        axis (AxisEnum): The lattice vector whose crystal coordinate is reversed.
+        axis (AxisEnum): The lattice vector not in the mirror plane.
     Returns:
         MaterialWithBuildMetadata: The mirrored material.
     """
-    index = AXIS_TO_INDEX_MAP[axis.value]
-    vectors = np.array(material.lattice.vector_arrays)
-    unit_vectors = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
-    if not np.allclose(np.delete(unit_vectors, index, axis=0) @ unit_vectors[index], 0.0, atol=ORTHOGONALITY_TOLERANCE):
-        raise ValueError(f"Lattice vector {axis.value} of {material.name} is not orthogonal to the other two.")
+    lattice_vectors = np.array(material.lattice.vector_arrays)
+    normal = np.cross(*np.delete(lattice_vectors, AXIS_TO_INDEX_MAP[axis.value], axis=0))
+    normal /= np.linalg.norm(normal)
+    matrix = lattice_vectors @ (np.eye(3) - 2 * np.outer(normal, normal)) @ np.linalg.inv(lattice_vectors)
+    if not np.allclose(matrix, np.round(matrix), atol=INTEGER_MATRIX_TOLERANCE):
+        raise ValueError(
+            f"The plane of the lattice vectors other than {axis.value} is not a mirror plane of {material.name}."
+        )
     new_material = material.clone()
-    new_material.to_crystal()
-    coordinates = np.array(new_material.basis.coordinates.values)
-    coordinates[:, index] *= -1
-    new_material.set_coordinates(coordinates.tolist())
+    new_material.basis.transform_by_matrix(np.round(matrix).tolist())
     return wrap_to_unit_cell(new_material)

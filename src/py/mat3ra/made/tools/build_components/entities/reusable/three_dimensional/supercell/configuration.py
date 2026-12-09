@@ -1,18 +1,11 @@
-from typing import Union
-
-from mat3ra.esse.models.materials_category_components.entities.reusable.three_dimensional.supercell import (
-    SupercellConfigurationSchema,
+import numpy as np
+from mat3ra.esse.models.materials_category_components.entities.auxiliary.three_dimensional.supercell_matrix_3d import (
+    SupercellMatrix3DSchema,
 )
-from mat3ra.made.material import Material
 
-from ..... import MaterialWithBuildMetadata
 from ...base_builder import BaseConfigurationPydantic
 
 
-class SupercellConfiguration(SupercellConfigurationSchema, BaseConfigurationPydantic):
-    """
-    A supercell of crystal, matrix giving its lattice vectors in those of crystal.
-    """
-
+class SupercellConfiguration(BaseConfigurationPydantic):
     type: str = "SupercellConfiguration"
-    crystal: Union[Material, MaterialWithBuildMetadata]
+    supercell_matrix: SupercellMatrix3DSchema = SupercellMatrix3DSchema(root=np.eye(3).tolist())

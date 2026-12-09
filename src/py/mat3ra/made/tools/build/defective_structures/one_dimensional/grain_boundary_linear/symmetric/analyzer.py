@@ -1,9 +1,12 @@
-from enum import Enum
 from functools import cached_property
 from typing import List, Optional
 
 import numpy as np
 from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
+from mat3ra.esse.models.materials_category.defective_structures.one_dimensional.grain_boundary_linear.symmetric import (
+    GrainBoundaryHomoBondsEnum,
+    SymmetricGrainBoundaryLinearConfigurationSchema,
+)
 from pydantic import model_validator
 
 from ......analyze.interface.grain_boundary import (
@@ -13,9 +16,6 @@ from ......analyze.interface.grain_boundary import (
 from ......analyze.rings import HEXAGON_SIZE, NUMBER_OF_BOUNDARY_LINES, RingsAnalyzer
 from ......build_components.entities.core.two_dimensional.vacuum.configuration import VacuumConfiguration
 from ......build_components.entities.reusable.three_dimensional.mirror_stack.builder import MirrorStackBuilder
-from ......build_components.entities.reusable.three_dimensional.mirrored_supercell.configuration import (
-    MirroredSupercellConfiguration,
-)
 from ......build_components.entities.reusable.three_dimensional.supercell.configuration import SupercellConfiguration
 from ......modify import translate_by_vector, wrap_to_unit_cell
 from .builder import SETTLED_BAND_LATTICE_CONSTANTS, SymmetricGrainBoundaryLinearBuilder
@@ -26,18 +26,6 @@ from .configuration import SymmetricGrainBoundaryLinearConfiguration
 SLIDE_STEPS_PER_PROJECTED_SITE = 2
 # Points this close (Angstrom) to the middle of the cell, short of it, still belong to grain 2: room for rounding.
 SECOND_GRAIN_EDGE_TOLERANCE = 1e-6
-
-
-class GrainBoundaryHomoBondsEnum(str, Enum):
-    """
-    Where the homo bonds of a two-element layer go: the bonds between like atoms (B–B, N–N in h-BN) that its defect
-    rings force.
-
-    "alternating" puts both kinds at each boundary line, "polar" one kind at each.
-    """
-
-    alternating = "alternating"
-    polar = "polar"
 
 
 # For each homo-bond placement: the axis grain 2 is mirrored along, and where the grains are cut, in units of the
@@ -58,7 +46,7 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
     """
 
     boundary_vector: List[int]
-    core: str = "5|7"
+    core: SymmetricGrainBoundaryLinearConfigurationSchema.model_fields["core"].annotation = "5|7"  # type: ignore
     homo_bonds: GrainBoundaryHomoBondsEnum = GrainBoundaryHomoBondsEnum.alternating
     number_of_periods_across: Optional[int] = None
 
@@ -114,14 +102,18 @@ class SymmetricGrainBoundaryLinearSlideAnalyzer(SymmetricGrainBoundaryLinearAnal
         shift = cut * np.array(matrix[0]) / np.linalg.det(matrix) - np.array(ring_centre)
         crystal = wrap_to_unit_cell(translate_by_vector(self.layer, shift.tolist()))
         stack_components = (
-            SupercellConfiguration(crystal=crystal, matrix=matrix),
-            MirroredSupercellConfiguration(
-                crystal=crystal, matrix=matrix, mirror_axis=MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS[self.homo_bonds][0]
-            ),
+            SupercellConfiguration(supercell_matrix=matrix),
             VacuumConfiguration(size=0.0, crystal=crystal, direction=AxisEnum.x),
         )
-        xy_shift = [slide * self.get_boundary_period(self.boundary_vector), 0.0]
-        return SymmetricGrainBoundaryLinearConfiguration(stack_components=stack_components, xy_shift=xy_shift)
+        return SymmetricGrainBoundaryLinearConfiguration(
+            crystal=crystal,
+            stack_components=stack_components,
+            mirror_axis=MIRROR_AXIS_AND_CUTS_BY_HOMO_BONDS[self.homo_bonds][0],
+            xy_shift=[slide * self.get_boundary_period(self.boundary_vector), 0.0],
+            boundary_vector=self.boundary_vector,
+            core=self.core,
+            homo_bonds=self.homo_bonds,
+        )
 
     @cached_property
     def core_ring_sizes(self) -> set:

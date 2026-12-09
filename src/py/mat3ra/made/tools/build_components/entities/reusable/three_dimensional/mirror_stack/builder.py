@@ -14,8 +14,7 @@ from .configuration import MirrorStackConfiguration
 
 class MirrorStackBuilder(InterfaceBuilder):
     """
-    Stacks two grains of one crystal side by side along x: a supercell and the mirror image of a supercell, then the
-    vacuum, if any.
+    Stacks two grains of one crystal side by side along x: a supercell and its mirror image, then the vacuum, if any.
 
     The symmetric grain boundary builders extend it.
     """
@@ -36,31 +35,19 @@ class MirrorStackBuilder(InterfaceBuilder):
 
     def _generate(self, configuration: MirrorStackConfiguration) -> MaterialWithBuildMetadata:
         """
-        The supercell of the first component, the mirrored supercell of the second, stacked (_stack_grains), then the
-        vacuum of the third, if any.
+        The supercell of the crystal and its mirror image, stacked (_stack_grains), then the vacuum, if any.
         """
-        grain_configuration, mirrored_grain_configuration, vacuum_configuration = configuration.stack_components
-        grain = supercell(grain_configuration.crystal, unwrap(grain_configuration.matrix))
-        mirrored_grain_supercell = supercell(
-            mirrored_grain_configuration.crystal, unwrap(mirrored_grain_configuration.matrix)
-        )
-        mirrored_grain = mirror(mirrored_grain_supercell, mirrored_grain_configuration.mirror_axis)
-        grains = self._stack_grains(grain, mirrored_grain, configuration)
+        supercell_configuration, vacuum_configuration = configuration.stack_components
+        grain = supercell(configuration.crystal, unwrap(supercell_configuration.supercell_matrix))
+        grains = self._stack_grains(grain, mirror(grain, configuration.mirror_axis), configuration)
         vacuum = VacuumBuilder().get_material(vacuum_configuration.model_copy(update={"crystal": grains}))
         return grains if vacuum is None else stack_two_materials(grains, vacuum, configuration.direction)
-
-    @property
-    def name_suffix(self) -> str:
-        """
-        Appended to the crystal's name.
-        """
-        return "Mirror Stack"
 
     def _update_material_name(
         self, material: MaterialWithBuildMetadata, configuration: MirrorStackConfiguration
     ) -> MaterialWithBuildMetadata:
         """
-        The crystal's name followed by name_suffix.
+        The crystal's name followed by "Symmetric Grain Boundary".
         """
-        material.name = f"{material.name}, {self.name_suffix}"
+        material.name = f"{material.name}, Symmetric Grain Boundary"
         return material

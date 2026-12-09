@@ -6,9 +6,6 @@ from mat3ra.made.material import Material
 from ......analyze.interface.grain_boundary import SymmetricGrainBoundaryPlanarAnalyzer
 from ......build_components import MaterialWithBuildMetadata
 from ......build_components.entities.core.two_dimensional.vacuum.configuration import VacuumConfiguration
-from ......build_components.entities.reusable.three_dimensional.mirrored_supercell.configuration import (
-    MirroredSupercellConfiguration,
-)
 from ......build_components.entities.reusable.three_dimensional.supercell.configuration import SupercellConfiguration
 from .builder import SymmetricGrainBoundaryPlanarBuilder
 from .configuration import SymmetricGrainBoundaryPlanarConfiguration
@@ -43,9 +40,10 @@ def create_grain_boundary_planar_symmetric(
     boundary_plane = boundary_plane or analyzer.match_holders[match_id].boundary
     matrix = analyzer.get_supercell_matrix(boundary_plane, number_of_periods_across)
     stack_components = (
-        SupercellConfiguration(crystal=crystal, matrix=matrix),
-        MirroredSupercellConfiguration(crystal=crystal, matrix=matrix, mirror_axis=AxisEnum.x),
+        SupercellConfiguration(supercell_matrix=matrix),
         VacuumConfiguration(size=vacuum, crystal=crystal, direction=AxisEnum.x),
     )
-    configuration = SymmetricGrainBoundaryPlanarConfiguration(stack_components=stack_components)
+    configuration = SymmetricGrainBoundaryPlanarConfiguration(
+        crystal=crystal, stack_components=stack_components, mirror_axis=AxisEnum.x
+    )
     return SymmetricGrainBoundaryPlanarBuilder().get_material(configuration)

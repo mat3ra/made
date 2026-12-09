@@ -1,10 +1,13 @@
 from typing import List, Optional, Union
 
+from mat3ra.esse.models.materials_category.defective_structures.one_dimensional.grain_boundary_linear.symmetric import (
+    GrainBoundaryHomoBondsEnum,
+)
 from mat3ra.made.material import Material
 
 from ......analyze.interface.grain_boundary import SymmetricGrainBoundaryLinearAnalyzer
 from ......build_components import MaterialWithBuildMetadata
-from .analyzer import GrainBoundaryHomoBondsEnum, SymmetricGrainBoundaryLinearSlideAnalyzer
+from .analyzer import SymmetricGrainBoundaryLinearSlideAnalyzer
 from .builder import SymmetricGrainBoundaryLinearBuilder
 
 

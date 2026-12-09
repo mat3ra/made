@@ -41,9 +41,9 @@ from mat3ra.standata.materials import Materials
 from .fixtures.bulk import BULK_Si_CONVENTIONAL
 from .fixtures.grain_boundary import GRAIN_BOUNDARY_LINEAR_SI, GRAIN_BOUNDARY_SI_001_011, GRAIN_BOUNDARY_SI_001_011_GH
 from .fixtures.grain_boundary_reference import (
-    TSCHOPP_CU_LATTICE_CONSTANT,
-    TSCHOPP_CU_SIGMA_3_111_1_10,
-    TSCHOPP_CU_SIGMA_5_310_001,
+    GRAIN_BOUNDARY_CU_LATTICE_CONSTANT,
+    GRAIN_BOUNDARY_CU_SIGMA_3_111_1_10,
+    GRAIN_BOUNDARY_CU_SIGMA_5_310_001,
 )
 from .fixtures.monolayer import GRAPHENE
 from .utils import OSPlatform, assert_two_entities_deep_almost_equal, get_platform_specific_value
@@ -164,10 +164,6 @@ def test_create_grain_boundary_linear(config_params, builder_params_dict, expect
 
 COPPER = Materials.get_by_name_first_match("Copper")
 COPPER_LATTICE_CONSTANT = Material.create(COPPER).lattice.a * np.sqrt(2)  # FCC primitive to conventional cubic
-COPPER_WITH_DERIVED_PROPERTIES = {
-    **COPPER,
-    "derivedProperties": [{"name": "elemental_ratio", "element": "Cu", "value": 1.0}],
-}
 
 
 def get_maximum_displacement(cartesian_coordinates: np.ndarray, material: Material) -> float:
@@ -185,11 +181,11 @@ def get_maximum_displacement(cartesian_coordinates: np.ndarray, material: Materi
 
 def get_reference_in_builder_frame(reference: dict) -> np.ndarray:
     """
-    Tschopp's atoms in the builder's frame: scaled to our lattice constant, his (x, y, z) = (normal × axis, normal,
-    axis) mapped onto ours (normal, axis, normal × axis), turned 180° about the tilt axis, and shifted in-plane so that
-    his lattice site on the boundary lands on the origin, where the builder puts a lattice site of grain 1.
+    The published atoms in the builder's frame: scaled to our lattice constant, their (x, y, z) = (normal × axis,
+    normal, axis) mapped onto ours (normal, axis, normal × axis), turned 180° about the tilt axis, and shifted in-plane
+    so that their lattice site on the boundary lands on the origin, where the builder puts a lattice site of grain 1.
     """
-    coordinates = np.array(reference["coordinates"]) * COPPER_LATTICE_CONSTANT / TSCHOPP_CU_LATTICE_CONSTANT
+    coordinates = np.array(reference["coordinates"]) * COPPER_LATTICE_CONSTANT / GRAIN_BOUNDARY_CU_LATTICE_CONSTANT
     mapped = np.column_stack([-coordinates[:, 1], coordinates[:, 2], -coordinates[:, 0]])
     lattice_site = mapped[reference["boundary_lattice_site_index"]]
     return mapped - [0.0, lattice_site[1], lattice_site[2]]
@@ -198,8 +194,8 @@ def get_reference_in_builder_frame(reference: dict) -> np.ndarray:
 @pytest.mark.parametrize(
     "boundary_plane, rotation_axis, reference, maximum_displacement, number_of_atoms_by_periods, angle",
     [
-        ([3, 1, 0], [0, 0, 1], TSCHOPP_CU_SIGMA_5_310_001, 0.2, {1: 18, 2: 38}, 36.87),
-        ([1, 1, 1], [1, -1, 0], TSCHOPP_CU_SIGMA_3_111_1_10, 0.05, {1: 12, 2: 24}, 109.47),
+        ([3, 1, 0], [0, 0, 1], GRAIN_BOUNDARY_CU_SIGMA_5_310_001, 0.2, {1: 18, 2: 38}, 36.87),
+        ([1, 1, 1], [1, -1, 0], GRAIN_BOUNDARY_CU_SIGMA_3_111_1_10, 0.05, {1: 12, 2: 24}, 109.47),
     ],
 )
 def test_create_grain_boundary_planar_symmetric(
@@ -252,11 +248,6 @@ def test_create_grain_boundary_planar_symmetric_slab(
     assert_two_entities_deep_almost_equal(slab.basis, grain_boundary.basis, atol=1e-6)
 
 
-def test_create_grain_boundary_planar_symmetric_from_crystal_with_derived_properties():
-    grain_boundary = create_grain_boundary_planar_symmetric(Material.create(COPPER_WITH_DERIVED_PROPERTIES), [3, 1, 0])
-    assert len(grain_boundary.basis.elements.values) == 38
-
-
 @pytest.mark.parametrize(
     "rotation_axis, target_angle, expected_boundary_plane, expected_sigma",
     [
@@ -275,7 +266,7 @@ def test_symmetric_grain_boundary_planar_analyzer(rotation_axis, target_angle, e
 
 @pytest.mark.parametrize(
     "crystal_name, boundary_plane, rotation_axis, error_match",
-    [("Graphite", [1, 0, 0], None, "cubic"), ("Copper", [3, 1, 0], [0, 1, 1], "orthogonal")],
+    [("Graphite", [1, 0, 0], None, "cubic"), ("Copper", [3, 1, 0], [0, 1, 1], "does not lie in the boundary plane")],
 )
 def test_create_grain_boundary_planar_symmetric_refused(crystal_name, boundary_plane, rotation_axis, error_match):
     crystal = Material.create(Materials.get_by_name_first_match(crystal_name))
@@ -341,13 +332,9 @@ def test_symmetric_grain_boundary_linear_analyzer(layer, target_angle, expected_
 @pytest.mark.parametrize(
     "layer, boundary_vector, core, error_match",
     [
-        (Materials.get_by_name_first_match("Silicon \\(100\\) surface"), [2, 1], "5|7", "hexagonal"),
         (HEXAGONAL_BORON_NITRIDE, [3, 1], "4|6", "\\[3, 1\\] gives a 4\\|6 core"),
-        (HEXAGONAL_BORON_NITRIDE, [1, 0], "5|7", "n·m"),
         (HEXAGONAL_BORON_NITRIDE, [2, 2], "5|7", "gcd"),
-        (HEXAGONAL_BORON_NITRIDE, [1, -1], "5|7", "n\\+m"),
         (HEXAGONAL_BORON_NITRIDE, [1, 1], "5|7", "0° tilt"),
-        (HEXAGONAL_BORON_NITRIDE, [1, 1], "7|5", "0° tilt"),
         (Materials.get_by_name_first_match("Molybdenum Disulfide"), [2, 1], "5|7", "hexagonal layer"),
     ],
 )

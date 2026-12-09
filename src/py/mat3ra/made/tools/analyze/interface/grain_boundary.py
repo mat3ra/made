@@ -197,8 +197,12 @@ class SymmetricGrainBoundaryPlanarAnalyzer(InMemoryEntityPydantic):
         The supercell of one grain, rows in the crystal's lattice vectors, each the shortest lattice vector along: x the
         plane normal [hkl], repeated number_of_periods_across times; y the tilt axis; z the normal × the axis, the third
         direction in the plane.
+
+        A tilt axis outside the plane raises a ValueError.
         """
         rotation_axis = self.rotation_axis or self.get_shortest_in_plane_direction(boundary_plane).tolist()
+        if np.dot(boundary_plane, rotation_axis) != 0:
+            raise ValueError(f"The rotation axis {rotation_axis} does not lie in the boundary plane {boundary_plane}.")
         directions = [boundary_plane, rotation_axis, np.cross(boundary_plane, rotation_axis).tolist()]
         rows = [self.get_shortest_lattice_vector(direction) for direction in directions]
         return [(rows[0] * number_of_periods_across).tolist(), rows[1].tolist(), rows[2].tolist()]
@@ -614,7 +618,7 @@ class SymmetricGrainBoundaryLinearRingNetworkAnalyzer(BaseModel):
         """
         ((homo bonds, longest bond), sites, bonds, site of each column, triangles) of the candidate triangulation with
         the lowest score: the fewest homo bonds (B–B, N–N cost energy), then the least strained (the shortest longest
-        bond, Angstrom).
+        bond, Angstrom, rounded to 1e-4 so that networks equal by symmetry tie).
         """
         periodic_ring_centres, triangulations = self.candidate_triangulations
         networks = []
@@ -625,6 +629,6 @@ class SymmetricGrainBoundaryLinearRingNetworkAnalyzer(BaseModel):
             element_by_site[site_by_column] = self.column_elements
             homo_bonds = int(np.sum(element_by_site[bonds[:, 0]] == element_by_site[bonds[:, 1]]))
             bond_vectors = self.get_minimum_image_vectors(sites, bonds, self.cell_lengths)
-            longest_bond = float(np.linalg.norm(bond_vectors, axis=1).max())
+            longest_bond = round(float(np.linalg.norm(bond_vectors, axis=1).max()), 4)
             networks.append(((homo_bonds, longest_bond), sites, bonds, site_by_column, triangles))
         return min(networks, key=lambda network: network[0])
