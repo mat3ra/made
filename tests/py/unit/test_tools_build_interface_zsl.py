@@ -41,6 +41,8 @@ GRAPHENE_NICKEL_TEST_CASE = (
     GRAPHENE_NICKEL_INTERFACE_TOP_HCP,
 )
 
+GRAPHENE_NICKEL_SMALL_AREA_TEST_CASE = (*GRAPHENE_NICKEL_TEST_CASE[:4], 25, GRAPHENE_NICKEL_INTERFACE_TOP_HCP)
+
 BULK_DIAMOND = Materials.get_by_name_first_match("Diamond")
 BULK_GaAs = Materials.get_by_name_first_match("GaAs")
 
@@ -128,7 +130,7 @@ def test_zsl_interface_builder(substrate, film, gap, vacuum, max_area, expected_
 
 @pytest.mark.parametrize(
     "substrate, film,gap, vacuum, max_area,  expected_interface",
-    [GRAPHENE_NICKEL_TEST_CASE, (*GRAPHENE_NICKEL_TEST_CASE[:4], 25, GRAPHENE_NICKEL_INTERFACE_TOP_HCP)],
+    [GRAPHENE_NICKEL_TEST_CASE, GRAPHENE_NICKEL_SMALL_AREA_TEST_CASE],
 )
 def test_create_zsl_interface(substrate, film, gap, vacuum, max_area, expected_interface):
     interface = create_interface_zsl(

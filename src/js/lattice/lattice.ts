@@ -40,6 +40,9 @@ function getCellDistances([first, second, third]: Matrix3X3Schema): number[] {
  * once, so equal numbers never land one digit apart.
  */
 function roundCloseNumbersTogether(numbers: number[], decimalPlaces: number): number[] {
+    // The margin keeps numbers exactly two last digits apart separate, which floats compute as 1.99999999.
+    const { latticeRoundTogetherLastDigits, latticeRoundTogetherFloatMargin } = constants.precision;
+    const bound = latticeRoundTogetherLastDigits - latticeRoundTogetherFloatMargin;
     const order = numbers
         .map((_, index) => index)
         .sort((first, second) => numbers[first] - numbers[second]);
@@ -48,7 +51,7 @@ function roundCloseNumbersTogether(numbers: number[], decimalPlaces: number): nu
         const group = groups[groups.length - 1];
         const isClose =
             group &&
-            (numbers[index] - numbers[group[group.length - 1]]) * 10 ** decimalPlaces < 2 - 1e-6;
+            (numbers[index] - numbers[group[group.length - 1]]) * 10 ** decimalPlaces < bound;
         if (isClose) group.push(index);
         else groups.push([index]);
     });

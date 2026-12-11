@@ -1,6 +1,6 @@
 import json
 import math
-from typing import List, Optional
+from typing import Iterable, List, Optional
 
 import numpy as np
 from mat3ra.code.constants import HASH_TOLERANCE, Tolerance
@@ -30,15 +30,17 @@ def cell_distances(vectors: np.ndarray) -> np.ndarray:
     return np.linalg.norm([first, second, third, first - second, first - third, second - third], axis=1)
 
 
-def round_close_numbers_together(values: dict, keys, decimal_places: int):
+def round_close_numbers_together(values: dict, keys: Iterable[str], decimal_places: int) -> None:
     """
     Rounds the given keys in place; numbers less than two last digits apart (each from the previous one, in ascending
     order) get one mean, rounded once, so equal numbers never land one digit apart.
     """
+    # The margin keeps numbers exactly two last digits apart separate, which floats compute as 1.99999999.
+    bound = PRECISION["latticeRoundTogetherLastDigits"] - PRECISION["latticeRoundTogetherFloatMargin"]
     keys = sorted((key for key in keys if key in values), key=lambda key: values[key])
     groups = []
     for key in keys:
-        if groups and (values[key] - values[groups[-1][-1]]) * 10**decimal_places < 2 - 1e-6:
+        if groups and (values[key] - values[groups[-1][-1]]) * 10**decimal_places < bound:
             groups[-1].append(key)
         else:
             groups.append([key])

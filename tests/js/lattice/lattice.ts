@@ -54,7 +54,7 @@ describe("Lattice", () => {
         });
     });
 
-    const LATTICE_KEYS = ["a", "b", "c", "alpha", "beta", "gamma"];
+    const LATTICE_KEYS = ["a", "b", "c", "alpha", "beta", "gamma"] as const;
     [
         [
             [3.8669756087, 3.8669754955, 3.866975, 59.99999568, 59.99999665, 59.99999186],
@@ -90,15 +90,18 @@ describe("Lattice", () => {
         ],
     ].forEach(([numbers, expected]) => {
         it(`should round the lattice numbers ${numbers} together to ${expected}`, () => {
-            const build = (values: number[]) =>
-                new Lattice({
+            [numbers, expected].forEach(([a, b, c, alpha, beta, gamma]) => {
+                const lattice = new Lattice({
                     ...Lattice.defaultConfig,
-                    ...Object.fromEntries(LATTICE_KEYS.map((key, index) => [key, values[index]])),
+                    a,
+                    b,
+                    c,
+                    alpha,
+                    beta,
+                    gamma,
                 });
-            const stored = build(numbers);
-            expect(LATTICE_KEYS.map((key) => stored[key as "a"])).to.deep.equal(expected);
-            const storedAgain = build(expected);
-            expect(LATTICE_KEYS.map((key) => storedAgain[key as "a"])).to.deep.equal(expected);
+                expect(LATTICE_KEYS.map((key) => lattice[key])).to.deep.equal(expected);
+            });
         });
     });
 

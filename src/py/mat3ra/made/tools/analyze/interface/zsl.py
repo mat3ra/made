@@ -42,6 +42,7 @@ class ZSLInterfaceAnalyzer(InterfaceAnalyzer):
     reduce_result_cell: bool = True
 
     math_precision: ClassVar[float] = 1e-4
+    mirror_multiplier_tolerance: ClassVar[float] = 1e-3
 
     @classmethod
     def calculate_total_strain_percentage(cls, strain_matrix: list) -> float:
@@ -155,19 +156,20 @@ class ZSLInterfaceAnalyzer(InterfaceAnalyzer):
 
     def _get_sl_vectors_for_supercell_calculation(self, pymatgen_film_sl_vectors, pymatgen_substrate_sl_vectors):
         """
-        Pymatgen's superlattice vectors, if corresponding film and substrate vectors are colinear once each set is
-        aligned to x. They are integer combinations of the slab vectors, so the supercell matrices come from them
-        unrotated: a rotated set gives non-integer matrices.
+        Pymatgen's superlattice vectors, right-handed, if corresponding film and substrate vectors are colinear once
+        each set is aligned to x. They are integer combinations of the slab vectors, so the supercell matrices come
+        from them unrotated: a rotated set gives non-integer matrices.
         """
         sl_vectors = []
         for vectors in (pymatgen_film_sl_vectors, pymatgen_substrate_sl_vectors):
             if np.linalg.det(vectors) < 0:
-                # b mirrored across a stays in the same lattice and makes the basis right-handed.
+                # Aligning a left-handed basis to x flips b to 120 degrees and the match is lost; mirroring b across a
+                # avoids that, but the mirror is a lattice vector only for an integer multiplier, else drop the match.
                 a, b = vectors
-                m = 2 * np.dot(a, b) / np.dot(a, a)
-                if not np.isclose(m, np.rint(m), atol=1e-3):
+                mirror_multiplier = 2 * np.dot(a, b) / np.dot(a, a)
+                if not np.isclose(mirror_multiplier, np.rint(mirror_multiplier), atol=self.mirror_multiplier_tolerance):
                     return None, None
-                vectors = np.array([a, np.rint(m) * a - b])
+                vectors = np.array([a, np.rint(mirror_multiplier) * a - b])
             sl_vectors.append(vectors)
         pymatgen_film_sl_vectors, pymatgen_substrate_sl_vectors = sl_vectors
         pymatgen_substrate_sl_vectors_aligned = align_first_vector_to_x_2d_right_handed(pymatgen_substrate_sl_vectors)
