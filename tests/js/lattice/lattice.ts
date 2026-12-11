@@ -30,6 +30,81 @@ describe("Lattice", () => {
         assertDeepAlmostEqual(Na4Cl4.lattice, lattice.toJSON(), ["type"]);
     });
 
+    [
+        { type: "FCC", a: 3.849279, b: 3.849279, c: 3.849279, alpha: 60, beta: 60, gamma: 60 },
+        { type: "HEX", a: 2.46, b: 2.46, c: 6.7, alpha: 90, beta: 90, gamma: 120 },
+        { type: "MCL", a: 5.150512, b: 5.211634, c: 5.317301, alpha: 90, beta: 99.6745, gamma: 90 },
+    ].forEach(({ type, ...latticeParameters }) => {
+        it(`should hold and serialize the ${type} lattice parameters it was built from`, () => {
+            const vectors = new Lattice({
+                ...Lattice.defaultConfig,
+                ...latticeParameters,
+            }).calculateVectors();
+            const lattice = Lattice.fromVectorsArray(vectors);
+            const { a, b, c, alpha, beta, gamma } = lattice.toJSON();
+            expect({ a, b, c, alpha, beta, gamma }).to.deep.equal(latticeParameters);
+            expect({
+                a: lattice.a,
+                b: lattice.b,
+                c: lattice.c,
+                alpha: lattice.alpha,
+                beta: lattice.beta,
+                gamma: lattice.gamma,
+            }).to.deep.equal(latticeParameters);
+        });
+    });
+
+    const LATTICE_KEYS = ["a", "b", "c", "alpha", "beta", "gamma"] as const;
+    [
+        [
+            [3.8669756087, 3.8669754955, 3.866975, 59.99999568, 59.99999665, 59.99999186],
+            [3.866975, 3.866975, 3.866975, 60, 60, 60],
+        ],
+        [
+            [2.873154707, 2.8731536245, 2.8731529, 90, 90, 90],
+            [2.873154, 2.873154, 2.873154, 90, 90, 90],
+        ],
+        [
+            [3.19238514, 3.192384123, 5, 90, 90, 120],
+            [3.192385, 3.192385, 5, 90, 90, 120],
+        ],
+        [
+            [4, 5, 6, 89.9999504, 89.9999497, 90],
+            [4, 5, 6, 90, 90, 90],
+        ],
+        [
+            [3.0000004, 3.0000006, 6, 90, 90, 90],
+            [3, 3, 6, 90, 90, 90],
+        ],
+        [
+            [2.873153, 2.873155, 2.873153, 90, 90, 90],
+            [2.873153, 2.873155, 2.873153, 90, 90, 90],
+        ],
+        [
+            [26.475546, 26.475548, 26.475546, 90, 90, 90],
+            [26.475546, 26.475548, 26.475546, 90, 90, 90],
+        ],
+        [
+            [5.150512, 5.211634, 5.317301, 90, 99.6745, 90],
+            [5.150512, 5.211634, 5.317301, 90, 99.6745, 90],
+        ],
+    ].forEach(([numbers, expected]) => {
+        it(`should round the lattice numbers ${numbers} together to ${expected}`, () => {
+            [numbers, expected].forEach(([a, b, c, alpha, beta, gamma]) => {
+                const lattice = new Lattice({
+                    ...Lattice.defaultConfig,
+                    a,
+                    b,
+                    c,
+                    alpha,
+                    beta,
+                    gamma,
+                });
+                expect(LATTICE_KEYS.map((key) => lattice[key])).to.deep.equal(expected);
+            });
+        });
+    });
+
     it("should return lattice type", () => {
         const lattice = new Lattice(Silicon.lattice as LatticeSchema);
         expect(lattice.typeExtended).to.be.equal("FCC");

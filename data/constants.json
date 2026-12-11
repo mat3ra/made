@@ -8,6 +8,8 @@
         "coordinatesCrystal": 9,
         "coordinatesCartesian": 6,
         "latticeLengths": 6,
-        "latticeAngles": 4
+        "latticeAngles": 4,
+        "latticeRoundTogetherLastDigits": 2,
+        "latticeRoundTogetherFloatMargin": 1e-6
     }
 }
