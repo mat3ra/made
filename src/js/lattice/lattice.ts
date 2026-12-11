@@ -36,6 +36,33 @@ function getCellDistances([first, second, third]: Matrix3X3Schema): number[] {
     ].map((vector) => Utils.math.vlen(vector));
 }
 /**
+ * Numbers less than two last digits apart (each from the previous one, in ascending order) get one mean, rounded
+ * once, so equal numbers never land one digit apart.
+ */
+function roundCloseNumbersTogether(numbers: number[], decimalPlaces: number): number[] {
+    const order = numbers
+        .map((_, index) => index)
+        .sort((first, second) => numbers[first] - numbers[second]);
+    const groups: number[][] = [];
+    order.forEach((index) => {
+        const group = groups[groups.length - 1];
+        const isClose =
+            group &&
+            (numbers[index] - numbers[group[group.length - 1]]) * 10 ** decimalPlaces < 2 - 1e-6;
+        if (isClose) group.push(index);
+        else groups.push([index]);
+    });
+    const rounded: number[] = [];
+    groups.forEach((group) => {
+        const mean = group.reduce((sum, index) => sum + numbers[index], 0) / group.length;
+        group.forEach((index) => {
+            rounded[index] = Utils.math.roundCustom(mean, decimalPlaces);
+        });
+    });
+    return rounded;
+}
+
+/**
  * Scaling factor used to calculate the new lattice size for non-periodic systems.
  * The scaling factor ensures that a non-periodic structure will have have a lattice greater than the structures size.
  */
@@ -81,17 +108,14 @@ export class Lattice extends InMemoryEntity<LatticeEntitySchema> implements Latt
 
     constructor(config: LatticeSchema = Lattice.defaultConfig) {
         const { latticeLengths, latticeAngles } = constants.precision;
-        const roundedConfig = {
-            ...config,
-            a: Utils.math.roundCustom(config.a, latticeLengths),
-            b: Utils.math.roundCustom(config.b, latticeLengths),
-            c: Utils.math.roundCustom(config.c, latticeLengths),
-            alpha: Utils.math.roundCustom(config.alpha, latticeAngles),
-            beta: Utils.math.roundCustom(config.beta, latticeAngles),
-            gamma: Utils.math.roundCustom(config.gamma, latticeAngles),
-        };
+        const [a, b, c] = roundCloseNumbersTogether([config.a, config.b, config.c], latticeLengths);
+        const [alpha, beta, gamma] = roundCloseNumbersTogether(
+            [config.alpha, config.beta, config.gamma],
+            latticeAngles,
+        );
+        const roundedConfig = { ...config, a, b, c, alpha, beta, gamma };
         super(roundedConfig);
-        const { a, b, c, alpha, beta, gamma, units, type } = roundedConfig;
+        const { units, type } = roundedConfig;
         this.a = a;
         this.b = b;
         this.c = c;

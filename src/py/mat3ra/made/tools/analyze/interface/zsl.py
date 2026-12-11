@@ -159,6 +159,17 @@ class ZSLInterfaceAnalyzer(InterfaceAnalyzer):
         aligned to x. They are integer combinations of the slab vectors, so the supercell matrices come from them
         unrotated: a rotated set gives non-integer matrices.
         """
+        sl_vectors = []
+        for vectors in (pymatgen_film_sl_vectors, pymatgen_substrate_sl_vectors):
+            if np.linalg.det(vectors) < 0:
+                # b mirrored across a stays in the same lattice and makes the basis right-handed.
+                a, b = vectors
+                m = 2 * np.dot(a, b) / np.dot(a, a)
+                if not np.isclose(m, np.rint(m), atol=1e-3):
+                    return None, None
+                vectors = np.array([a, np.rint(m) * a - b])
+            sl_vectors.append(vectors)
+        pymatgen_film_sl_vectors, pymatgen_substrate_sl_vectors = sl_vectors
         pymatgen_substrate_sl_vectors_aligned = align_first_vector_to_x_2d_right_handed(pymatgen_substrate_sl_vectors)
         pymatgen_film_sl_vectors_aligned = align_first_vector_to_x_2d_right_handed(pymatgen_film_sl_vectors)
 

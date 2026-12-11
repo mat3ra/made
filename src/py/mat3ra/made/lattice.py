@@ -30,6 +30,26 @@ def cell_distances(vectors: np.ndarray) -> np.ndarray:
     return np.linalg.norm([first, second, third, first - second, first - third, second - third], axis=1)
 
 
+def round_close_numbers_together(values: dict, keys, decimal_places: int):
+    """
+    Rounds the given keys in place; numbers less than two last digits apart (each from the previous one, in ascending
+    order) get one mean, rounded once, so equal numbers never land one digit apart.
+    """
+    keys = sorted((key for key in keys if key in values), key=lambda key: values[key])
+    groups = []
+    for key in keys:
+        if groups and (values[key] - values[groups[-1][-1]]) * 10**decimal_places < 2 - 1e-6:
+            groups[-1].append(key)
+        else:
+            groups.append([key])
+    for group in groups:
+        mean = RoundNumericValuesMixin.round_array_or_number(
+            sum(values[key] for key in group) / len(group), decimal_places
+        )
+        for key in group:
+            values[key] = mean
+
+
 class LatticeVectors(Cell):
     pass
 
@@ -62,12 +82,8 @@ class Lattice(RoundNumericValuesMixin, LatticeSchemaVectorless, InMemoryEntityPy
     @model_validator(mode="before")
     def round_lengths_and_angles(cls, values):
         values = dict(values)
-        for key in ("a", "b", "c"):
-            if key in values:
-                values[key] = cls.round_array_or_number(values[key], PRECISION["latticeLengths"])
-        for key in ("alpha", "beta", "gamma"):
-            if key in values:
-                values[key] = cls.round_array_or_number(values[key], PRECISION["latticeAngles"])
+        round_close_numbers_together(values, ("a", "b", "c"), PRECISION["latticeLengths"])
+        round_close_numbers_together(values, ("alpha", "beta", "gamma"), PRECISION["latticeAngles"])
         return values
 
     @property

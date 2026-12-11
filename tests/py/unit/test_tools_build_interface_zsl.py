@@ -126,7 +126,10 @@ def test_zsl_interface_builder(substrate, film, gap, vacuum, max_area, expected_
     assert_interfaces_almost_equal(interface, expected_interface)
 
 
-@pytest.mark.parametrize("substrate, film,gap, vacuum, max_area,  expected_interface", [GRAPHENE_NICKEL_TEST_CASE])
+@pytest.mark.parametrize(
+    "substrate, film,gap, vacuum, max_area,  expected_interface",
+    [GRAPHENE_NICKEL_TEST_CASE, (*GRAPHENE_NICKEL_TEST_CASE[:4], 25, GRAPHENE_NICKEL_INTERFACE_TOP_HCP)],
+)
 def test_create_zsl_interface(substrate, film, gap, vacuum, max_area, expected_interface):
     interface = create_interface_zsl(
         substrate_crystal=substrate.bulk_config,
