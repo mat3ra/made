@@ -1,12 +1,11 @@
 from functools import cached_property
 from typing import List, Tuple, Union
 
-import numpy as np
 from mat3ra.code.vector import Vector3D
 from mat3ra.esse.models.core.abstract.matrix_3x3 import Matrix3x3Schema
 from mat3ra.made.material import Material
+from mat3ra.utils.mixins import RoundNumericValuesMixin
 
-from ...lattice import PRECISION
 from ..build_components.metadata import MaterialWithBuildMetadata
 from ..convert import from_pymatgen, to_pymatgen
 from ..entities import MillerIndices, Termination, TerminationHolder
@@ -42,7 +41,7 @@ class CrystalLatticePlanesMaterialAnalyzer(LatticeMaterialAnalyzer):
         structure = to_pymatgen(self.material_with_conventional_lattice)
         # pymatgen picks the slab's c axis among equally inclined lattice vectors by comparing floats, and the 1e-16
         # entries of its lattice matrix (libm, differ per platform) decide; rounded, the tie is exact on every platform.
-        structure.lattice = PymatgenLattice(np.round(structure.lattice.matrix, PRECISION["coordinatesCrystal"]))
+        structure.lattice = PymatgenLattice(RoundNumericValuesMixin.round_array_or_number(structure.lattice.matrix))
         return PymatgenSlabGenerator(
             initial_structure=structure,
             miller_index=MillerIndices(root=self.miller_indices).to_tuple(),
