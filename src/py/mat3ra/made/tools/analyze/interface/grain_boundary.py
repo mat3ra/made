@@ -29,7 +29,7 @@ CUBIC_LATTICE_TYPES = ("CUB", "FCC", "BCC")
 DEFAULT_ANGLE_TOLERANCE = 0.1
 # Largest index searched for boundary planes (hkl) and boundary vectors (n,m); the planar search grows as its cube.
 DEFAULT_MAX_INDEX = 5
-# Decimals to which lattice-vector lengths (Angstrom) are compared, so that equally long vectors tie.
+# Decimals to which lengths of lattice vectors and bonds (Angstrom) are compared, so that equal lengths tie.
 LENGTH_DECIMALS = 4
 # In a honeycomb the lattice constant, which is also the second-neighbour distance, is √3 × the bond length.
 LATTICE_CONSTANT_PER_BOND_LENGTH = np.sqrt(3)
@@ -212,10 +212,11 @@ class SymmetricGrainBoundaryPlanarAnalyzer(InMemoryEntityPydantic):
         """
         Σ of the symmetric tilt boundary on a cubic plane (hkl): one in Σ lattice sites is shared by both grains.
 
-        Σ = h²+k²+l², halved until odd: in a cubic lattice Σ is odd, and an even h²+k²+l² counts the coincidence cell
-        twice over.
+        Σ = h²+k²+l² of the plane reduced by the greatest common divisor g of its indices (h²+k²+l² divided by g²), as
+        in get_supercell_matrix, halved until odd: in a cubic lattice Σ is odd, and an even h²+k²+l² counts the
+        coincidence cell twice over.
         """
-        sigma = int(np.dot(boundary_plane, boundary_plane))
+        sigma = int(np.dot(boundary_plane, boundary_plane)) // int(np.gcd.reduce(boundary_plane)) ** 2
         while sigma % 2 == 0:
             sigma //= 2
         return sigma
@@ -438,6 +439,18 @@ class SymmetricGrainBoundaryLinearRingNetworkAnalyzer(BaseModel):
         shift = tuple(IMAGE_SHIFTS[copies[second]] - IMAGE_SHIFTS[copies[first]])
         return int(centres[first]), int(centres[second]), shift
 
+    @staticmethod
+    def get_circumcentres(corners: np.ndarray) -> np.ndarray:
+        """
+        The circumcentre of each triangle, given as its three corners p0, p1, p2 (Angstrom).
+
+        The circumcentre c is equally far from all three corners, so x = c − p0 solves 2 (pi − p0) · x = |pi − p0|² for
+        i = 1, 2, a 2x2 linear system; the pseudo-inverse also gives a finite answer for flat triangles, which occur on
+        the outer hull of the 3x3 copies.
+        """
+        edge_vectors = corners[:, 1:] - corners[:, :1]
+        return corners[:, 0] + (np.linalg.pinv(2 * edge_vectors) @ (edge_vectors**2).sum(axis=2)[..., None])[..., 0]
+
     def get_cocircular_triangle_pairs(self, periodic_ring_centres: np.ndarray, triangulation: Delaunay) -> List[tuple]:
         """
         Pairs of neighbouring triangles whose four ring centres lie on one circle, grouped by circle.
@@ -449,10 +462,8 @@ class SymmetricGrainBoundaryLinearRingNetworkAnalyzer(BaseModel):
         which turns a 5|7 pair into a 4|8 pair or back. The builder makes these choices itself (see
         get_best_diagonal_picks_at_line).
 
-        Method: the circumcentre c of a triangle p0, p1, p2 is equally far from all three corners, so x = c − p0 solves
-        2 (pi − p0) · x = |pi − p0|² for i = 1, 2, a 2x2 linear system; the pseudo-inverse also gives a finite answer
-        for flat triangles, which occur on the outer hull of the 3x3 copies. Two triangles sharing an edge lie on one
-        circle when their circumcentres coincide within SAME_CIRCLE_TOLERANCE.
+        Method: two triangles sharing an edge lie on one circle when their circumcentres (get_circumcentres) coincide
+        within SAME_CIRCLE_TOLERANCE.
 
         Returns one entry per circle with a copy touching the original cell: the circle's two possible diagonals as
         periodic edge keys, and its copies, each as (first triangle, second triangle, shared corners, opposite corners,
@@ -460,11 +471,7 @@ class SymmetricGrainBoundaryLinearRingNetworkAnalyzer(BaseModel):
         stays periodic.
         """
         triangles, neighbor_triangles = triangulation.simplices, triangulation.neighbors
-        corners = periodic_ring_centres[triangles]
-        edge_vectors = corners[:, 1:] - corners[:, :1]
-        circumcentres = (
-            corners[:, 0] + (np.linalg.pinv(2 * edge_vectors) @ (edge_vectors**2).sum(axis=2)[..., None])[..., 0]
-        )
+        circumcentres = self.get_circumcentres(periodic_ring_centres[triangles])
         circumcentre_distances = np.linalg.norm(circumcentres[:, None, :] - circumcentres[neighbor_triangles], axis=2)
         # Each pair once, from its lower-numbered triangle.
         is_later_neighbor = neighbor_triangles > np.arange(len(triangles))[:, None]
@@ -618,7 +625,7 @@ class SymmetricGrainBoundaryLinearRingNetworkAnalyzer(BaseModel):
         """
         ((homo bonds, longest bond), sites, bonds, site of each column, triangles) of the candidate triangulation with
         the lowest score: the fewest homo bonds (B–B, N–N cost energy), then the least strained (the shortest longest
-        bond, Angstrom, rounded to 1e-4 so that networks equal by symmetry tie).
+        bond, Angstrom, rounded to LENGTH_DECIMALS so that networks equal by symmetry tie).
         """
         periodic_ring_centres, triangulations = self.candidate_triangulations
         networks = []
@@ -629,6 +636,6 @@ class SymmetricGrainBoundaryLinearRingNetworkAnalyzer(BaseModel):
             element_by_site[site_by_column] = self.column_elements
             homo_bonds = int(np.sum(element_by_site[bonds[:, 0]] == element_by_site[bonds[:, 1]]))
             bond_vectors = self.get_minimum_image_vectors(sites, bonds, self.cell_lengths)
-            longest_bond = round(float(np.linalg.norm(bond_vectors, axis=1).max()), 4)
+            longest_bond = round(float(np.linalg.norm(bond_vectors, axis=1).max()), LENGTH_DECIMALS)
             networks.append(((homo_bonds, longest_bond), sites, bonds, site_by_column, triangles))
         return min(networks, key=lambda network: network[0])

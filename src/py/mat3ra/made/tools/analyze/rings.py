@@ -68,17 +68,19 @@ class RingsAnalyzer(BaseMaterialAnalyzer):
     @property
     def ring_centre_layer(self) -> Material:
         """
-        A copy of the layer whose only atom sits at the centre of its hexagon, the honeycomb's empty site.
+        A copy of the layer whose only atom sits at the centre of its hexagon, the honeycomb's empty site, at the
+        layer's mean height.
 
-        The two atoms A, B and the empty site of a honeycomb are evenly spaced along one line, by the vector B − A (a
-        third of a lattice vector), so the empty site is B + (B − A) = 2B − A, in crystal coordinates. Supercells of
-        this layer give the ring centres of a grain.
+        The two columns A, B (see columns) and the empty site of a honeycomb are evenly spaced along one line, by the
+        vector B − A (a third of a lattice vector), so the empty site is B + (B − A) = 2B − A, in crystal coordinates
+        wrapped into [0, 1). Supercells of this layer give the ring centres of a grain.
         """
         layer = self.material.clone()
         layer.to_crystal()
-        first_atom, second_atom = np.array(layer.basis.coordinates.values)[:2]
+        first_column, second_column = self.columns[0][:2]
+        mean_height = float(np.mean(np.array(layer.basis.coordinates.values)[:, 2]))
         layer.basis.filter_atoms_by_ids([layer.basis.elements.ids[0]])
-        layer.set_coordinates([(2 * second_atom - first_atom).tolist()])
+        layer.set_coordinates([[*((2 * second_column - first_column) % 1.0).tolist(), mean_height]])
         return layer
 
     def get_bond_half_edges(self, cutoff: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:

@@ -163,6 +163,7 @@ def minimum_image_distances(frac_coords: np.ndarray, lattice_vectors: np.ndarray
 
 
 # Shifts (i, j), in in-plane lattice vectors, of the 3x3 copies of a cell: the cell itself and its eight neighbours.
+# Listed symmetrically around the original cell, so that copy 2 × ORIGINAL_CELL_COPY − c is shifted opposite to copy c.
 IMAGE_SHIFTS = np.array([(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)])
 # Index of the unshifted copy, (0, 0), among IMAGE_SHIFTS: the original cell.
 ORIGINAL_CELL_COPY = IMAGE_SHIFTS.tolist().index([0, 0])

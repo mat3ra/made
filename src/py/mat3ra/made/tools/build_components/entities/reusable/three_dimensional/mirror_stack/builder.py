@@ -14,7 +14,8 @@ from .configuration import MirrorStackConfiguration
 
 class MirrorStackBuilder(InterfaceBuilder):
     """
-    Stacks two grains of one crystal side by side along x: a supercell and its mirror image, then the vacuum, if any.
+    Stacks two grains of one crystal side by side along configuration.direction: a supercell and its mirror image,
+    then the vacuum, if any.
 
     The symmetric grain boundary builders extend it.
     """

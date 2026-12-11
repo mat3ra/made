@@ -8,7 +8,7 @@ from mat3ra.made.tools.analyze.interface.grain_boundary import (
     SymmetricGrainBoundaryLinearAnalyzer,
     SymmetricGrainBoundaryPlanarAnalyzer,
 )
-from mat3ra.made.tools.analyze.rings import RingsAnalyzer
+from mat3ra.made.tools.analyze.rings import BOND_CUTOFF_FACTOR, RingsAnalyzer
 from mat3ra.made.tools.analyze.utils import minimum_image_distances
 from mat3ra.made.tools.build.defective_structures.one_dimensional.grain_boundary_linear.helpers import (
     create_grain_boundary_linear,
@@ -264,6 +264,11 @@ def test_symmetric_grain_boundary_planar_analyzer(rotation_axis, target_angle, e
     assert match_holder.sigma == expected_sigma
 
 
+@pytest.mark.parametrize("boundary_plane, expected_sigma", [([3, 3, 3], 3)])
+def test_symmetric_grain_boundary_planar_sigma(boundary_plane, expected_sigma):
+    assert SymmetricGrainBoundaryPlanarAnalyzer.get_sigma(boundary_plane) == expected_sigma
+
+
 @pytest.mark.parametrize(
     "crystal_name, boundary_plane, rotation_axis, error_match",
     [("Graphite", [1, 0, 0], None, "cubic"), ("Copper", [3, 1, 0], [0, 1, 1], "does not lie in the boundary plane")],
@@ -276,6 +281,16 @@ def test_create_grain_boundary_planar_symmetric_refused(crystal_name, boundary_p
 
 GRAPHENE_LAYER = Materials.get_by_name_first_match("Graphene")
 HEXAGONAL_BORON_NITRIDE = Materials.get_by_name_first_match("Hexagonal Boron Nitride")
+MOLYBDENUM_DISULFIDE = Materials.get_by_name_and_categories("MoS2", "2D")
+# The same layer with its atoms listed S, S, Mo: the first two atoms are one column.
+MOLYBDENUM_DISULFIDE_SULFUR_FIRST = {
+    **MOLYBDENUM_DISULFIDE,
+    "basis": {
+        **MOLYBDENUM_DISULFIDE["basis"],
+        "elements": MOLYBDENUM_DISULFIDE["basis"]["elements"][::-1],
+        "coordinates": MOLYBDENUM_DISULFIDE["basis"]["coordinates"][::-1],
+    },
+}
 BOND_LENGTH_TOLERANCE = 0.1
 FIVE_SEVEN: list = [("5|7", {}), ("5|7", {})]
 FOUR_EIGHT: list = [("4|8", {}), ("4|8", {})]
@@ -291,6 +306,7 @@ FOUR_EIGHT: list = [("4|8", {}), ("4|8", {})]
         (HEXAGONAL_BORON_NITRIDE, [4, 1], "5|7", "alternating", 38.21, [("5|5|7|7", {"B": 1, "N": 1})] * 2),
         (HEXAGONAL_BORON_NITRIDE, [5, 2], "5|7", "alternating", 27.80, [("5|5|5|7|7|7", {"B": 2, "N": 2})] * 2),
         (HEXAGONAL_BORON_NITRIDE, [2, 1], "5|7", "polar", 21.79, [("5|7", {"B": 1}), ("5|7", {"N": 1})]),
+        (MOLYBDENUM_DISULFIDE_SULFUR_FIRST, [2, 1], "5|7", "polar", 21.79, [("5|7", {"S": 1}), ("5|7", {"Mo": 1})]),
         (HEXAGONAL_BORON_NITRIDE, [3, 1], "4|8", "alternating", 32.20, FOUR_EIGHT),
         (HEXAGONAL_BORON_NITRIDE, [1, 1], "4|8", "alternating", 0.0, FOUR_EIGHT),
         (HEXAGONAL_BORON_NITRIDE, [4, 1], "4|8", "alternating", 38.21, FOUR_EIGHT),
@@ -303,10 +319,10 @@ def test_create_grain_boundary_linear_symmetric(layer, boundary_vector, core, ho
     grain_boundary = create_grain_boundary_linear_symmetric(material, boundary_vector, core=core, homo_bonds=homo_bonds)
 
     assert SymmetricGrainBoundaryLinearAnalyzer.get_tilt_angle(boundary_vector) == pytest.approx(angle, abs=0.01)
-    elements = grain_boundary.basis.elements.values
-    assert len({elements.count(element) for element in elements}) == 1
+    elements, layer_elements = grain_boundary.basis.elements.values, material.basis.elements.values
+    assert sorted(elements) == sorted(layer_elements * (len(elements) // len(layer_elements)))
     rings_analyzer = RingsAnalyzer(material=grain_boundary)
-    first, _, bond_vectors = rings_analyzer.get_bond_half_edges(1.2 * bond_length)
+    first, _, bond_vectors = rings_analyzer.get_bond_half_edges(BOND_CUTOFF_FACTOR * bond_length)
     assert np.all(np.bincount(first) == 3)
     assert np.allclose(np.linalg.norm(bond_vectors, axis=1), bond_length, rtol=BOND_LENGTH_TOLERANCE, atol=0)
     assert rings_analyzer.get_defect_rings_and_homo_bonds_by_line(bond_length) == rings_by_line
