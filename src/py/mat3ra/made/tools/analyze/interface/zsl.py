@@ -163,8 +163,8 @@ class ZSLInterfaceAnalyzer(InterfaceAnalyzer):
         sl_vectors = []
         for vectors in (pymatgen_film_sl_vectors, pymatgen_substrate_sl_vectors):
             if np.linalg.det(vectors) < 0:
-                # Aligning a left-handed basis to x flips b to 120 degrees and the match is lost; mirroring b across a
-                # avoids that, but the mirror is a lattice vector only for an integer multiplier, else drop the match.
+                # Aligning a left-handed basis to x turns its angle gamma into 180 - gamma and the match is lost;
+                # mirroring b across a avoids that, but is a lattice vector only for an integer multiplier.
                 a, b = vectors
                 mirror_multiplier = 2 * np.dot(a, b) / np.dot(a, a)
                 if not np.isclose(mirror_multiplier, np.rint(mirror_multiplier), atol=self.mirror_multiplier_tolerance):

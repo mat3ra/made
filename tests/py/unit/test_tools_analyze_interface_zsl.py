@@ -10,7 +10,6 @@ from mat3ra.made.tools.build.pristine_structures.two_dimensional.slab_strained_s
 )
 from mat3ra.made.tools.utils import supercell_matrix_2d_schema_to_list, unwrap
 from mat3ra.utils.matrix import convert_2x2_to_3x3
-from pymatgen.analysis.interfaces.coherent_interfaces import ZSLGenerator
 from unit.fixtures.bulk import BULK_Ge_CONVENTIONAL, BULK_Ni_PRIMITIVE, BULK_Si_CONVENTIONAL
 
 from .fixtures.monolayer import GRAPHENE
@@ -178,30 +177,14 @@ def test_zsl_interface_analyzer_sort_by_strain_then_area(
 
 
 @pytest.mark.parametrize(
-    "film_vectors, substrate_vectors, expected_number_of_kept_matches",
+    "basis, expected_vectors",
     [
-        ([[2.9, 0, 0], [0, 4.1, 0]], [[3.0, 0, 0], [0, 4.3, 0]], 82),  # of 172, rectangular on rectangular
-        ([[3.84, 0, 0], [0, 3.84, 0]], [[2.47, 0, 0], [-1.235, 2.139, 0]], 36),  # of 72, square on hexagonal
+        ([[3, 0], [1, -4]], None),  # mirror multiplier 2/3: not a lattice vector, the match is dropped
+        ([[1, 0], [0.5, -0.8660254]], [[1, 0], [0.5, 0.8660254]]),  # multiplier 1: mirrored to right-handed
     ],
 )
-def test_zsl_interface_analyzer_drops_matches_without_integer_mirror(
-    film_vectors, substrate_vectors, expected_number_of_kept_matches
-):
-    analyzer = ZSLInterfaceAnalyzer(
-        substrate_slab_configuration=SlabConfiguration.from_parameters(
-            SUBSTRATE_SI_001.bulk_config, SUBSTRATE_SI_001.miller_indices, SUBSTRATE_SI_001.number_of_layers, vacuum=0.0
-        ),
-        film_slab_configuration=SlabConfiguration.from_parameters(
-            FILM_GE_001.bulk_config, FILM_GE_001.miller_indices, FILM_GE_001.number_of_layers, vacuum=0.0
-        ),
+def test_get_sl_vectors_for_supercell_calculation(basis, expected_vectors):
+    vectors, _ = ZSLInterfaceAnalyzer.model_construct()._get_sl_vectors_for_supercell_calculation(
+        np.array(basis), np.array(basis)
     )
-    matches = ZSLGenerator(max_area=150, max_area_ratio_tol=0.09, max_length_tol=0.05, max_angle_tol=0.02)(
-        film_vectors=np.array(film_vectors), substrate_vectors=np.array(substrate_vectors)
-    )
-    kept_film_vectors = [
-        analyzer._get_sl_vectors_for_supercell_calculation(
-            match.film_sl_vectors[:, :2], match.substrate_sl_vectors[:, :2]
-        )[0]
-        for match in matches
-    ]
-    assert sum(vectors is not None for vectors in kept_film_vectors) == expected_number_of_kept_matches
+    assert vectors is None if expected_vectors is None else np.allclose(vectors, expected_vectors)
