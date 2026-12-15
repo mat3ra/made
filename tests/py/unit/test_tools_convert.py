@@ -229,7 +229,7 @@ def test_from_ase_round_trip(material_config, supercell_matrix, expected_tags, e
 
 
 @pytest.mark.parametrize(
-    "material_config, supercell_matrix, expected_site_labels, expected_labels",
+    "material_config, supercell_matrix, expected_initial_site_labels, expected_labels",
     [
         (BULK_FeSe_WITH_LABELS, IDENTITY_MATRIX, ["1", "2", "-1", "-1"], BULK_FeSe_LABELS),
         (BULK_FeSe_WITH_LABELS_WITH_ZERO, IDENTITY_MATRIX, ["0", "3", "-1", "-1"], BULK_FeSe_LABELS_WITH_ZERO),
@@ -237,15 +237,15 @@ def test_from_ase_round_trip(material_config, supercell_matrix, expected_tags, e
         (
             BULK_FeSe_WITH_LABELS,
             SUPERCELL_MATRIX_2X1X1,
-            ["1", "1", "2", "2", "-1", "-1", "-1", "-1"],
+            ["1", "2", "-1", "-1"],
             [{"id": 0, "value": 1}, {"id": 1, "value": 1}, {"id": 2, "value": 2}, {"id": 3, "value": 2}],
         ),
     ],
 )
-def test_from_pymatgen_round_trip(material_config, supercell_matrix, expected_site_labels, expected_labels):
+def test_from_pymatgen_round_trip(material_config, supercell_matrix, expected_initial_site_labels, expected_labels):
     structure = to_pymatgen(Material.create(material_config))
+    assert structure.labels == expected_initial_site_labels
     structure.make_supercell(supercell_matrix)
-    assert structure.labels == expected_site_labels
     assert Basis(**from_pymatgen(structure)["basis"]).labels.to_dict() == expected_labels
 
 

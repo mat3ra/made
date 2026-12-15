@@ -43,7 +43,7 @@ def align_first_vector_to_x_2d_right_handed(vectors: List[Vector2dSchema]):
     rotated_vectors[0] = np.array([a, 0])
 
     # Check handedness: z-component of cross product should be positive
-    cross_z = np.cross(rotated_vectors[0], rotated_vectors[1])
+    cross_z = rotated_vectors[0][0] * rotated_vectors[1][1] - rotated_vectors[0][1] * rotated_vectors[1][0]
     if cross_z < 0:
         rotated_vectors[1] = -rotated_vectors[1]
 
