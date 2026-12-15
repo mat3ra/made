@@ -1,4 +1,5 @@
 import json
+import re
 from typing import Any, Dict, List, Optional, Union
 
 import numpy as np
@@ -19,6 +20,8 @@ DIATOMIC_LATTICE_PADDING_FACTOR = _CONSTANTS["molecule"]["diatomicLatticePadding
 MOLECULAR_LATTICE_PADDING_FACTOR = _CONSTANTS["molecule"]["molecularLatticePaddingFactor"]
 # Label of an atom without a label, in ASE tags and pymatgen site labels (0 is a real label)
 UNLABELED_ATOM_LABEL = -1
+# pymatgen>=2026 suffixes duplicate site labels with `_1`, `_2`, ... in `make_supercell` via `relabel_sites`
+PYMATGEN_INTEGER_SITE_LABEL_PATTERN = re.compile(r"^(-?\d+)(?:_\d+)?$")
 
 
 def _get_non_periodic_lattice_padding_factor(max_distance: float, min_distance: float) -> float:
@@ -46,15 +49,18 @@ def _get_non_periodic_lattice_size(
 def extract_labels_from_pymatgen_structure(structure: PymatgenStructure) -> List[Optional[int]]:
     """
     Reads the interface part labels of an interface, otherwise the integer site labels written by `to_pymatgen`.
+    Accepts optional `_<digits>` deduplication suffixes added by `pymatgen` `relabel_sites` on supercells.
     A site labelled `str(UNLABELED_ATOM_LABEL)`, a site with pymatgen's default label (its species) and a site with any
     other non-integer label, such as CIF's "Fe1", get None (no label).
     """
     if isinstance(structure, PymatgenInterface):
         return list(map(lambda s: INTERFACE_LABELS_MAP[s.properties["interface_label"]], structure.sites))
-    return [
-        int(site.label) if site.label.removeprefix("-").isdigit() and site.label != str(UNLABELED_ATOM_LABEL) else None
-        for site in structure.sites
-    ]
+    extracted_labels: List[Optional[int]] = []
+    for site in structure.sites:
+        match = PYMATGEN_INTEGER_SITE_LABEL_PATTERN.match(site.label) if site.label else None
+        parsed_label = int(match.group(1)) if match else None
+        extracted_labels.append(None if parsed_label == UNLABELED_ATOM_LABEL else parsed_label)
+    return extracted_labels
 
 
 def extract_constraints_from_ase_atoms(ase_atoms: ASEAtoms) -> List[Optional[List[bool]]]:

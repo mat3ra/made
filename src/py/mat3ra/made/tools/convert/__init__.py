@@ -1,4 +1,3 @@
-import inspect
 from functools import wraps
 from typing import Any, Callable, Dict, Union
 
@@ -65,16 +64,7 @@ def to_pymatgen(material_or_material_data: Union[Material, Dict[str, Any]]) -> P
         labels = [str(label) for label in labels_in_atom_order]
     coords_are_cartesian = basis.is_in_cartesian_units
 
-    if "labels" in inspect.signature(PymatgenStructure.__init__).parameters:
-        structure = PymatgenStructure(
-            lattice, elements, coordinates, coords_are_cartesian=coords_are_cartesian, labels=labels
-        )
-    else:
-        # Passing labels does not work for pymatgen `2023.6.23` supporting py3.8
-        print(f"labels: {labels}. Not passing labels to pymatgen.")
-        structure = PymatgenStructure(lattice, elements, coordinates, coords_are_cartesian=coords_are_cartesian)
-
-    return structure
+    return PymatgenStructure(lattice, elements, coordinates, coords_are_cartesian=coords_are_cartesian, labels=labels)
 
 
 def from_pymatgen(structure: Union[PymatgenStructure, PymatgenInterface]) -> Dict[str, Any]:
@@ -151,10 +141,6 @@ def to_poscar(material_or_material_data: Union[Material, Dict[str, Any]]) -> str
     """
     structure = to_pymatgen(material_or_material_data)
     poscar = PymatgenPoscar(structure)
-    # For pymatgen `2023.6.23` supporting py3.8 the method name is "get_string"
-    # TODO: cleanup the if statement when dropping support for py3.8
-    if hasattr(poscar, "get_string"):
-        return poscar.get_string()
     return poscar.get_str()
 
 

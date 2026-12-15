@@ -6,7 +6,7 @@ from mat3ra.made.tools.build.pristine_structures.three_dimensional.ideal_crystal
 
 from .fixtures.bulk import BULK_GRAPHITE, BULK_Si_PRIMITIVE
 from .fixtures.monolayer import GRAPHENE, SILICENE
-from .utils import assert_two_entities_deep_almost_equal
+from .utils import assert_interfaces_almost_equal
 
 
 @pytest.mark.parametrize(
@@ -30,4 +30,4 @@ def test_create_monolayer(material_config, vacuum, expected_material_config, ski
     monolayer.lattice.type = expected_material_config["lattice"]["type"]
     monolayer.metadata.build = []
 
-    assert_two_entities_deep_almost_equal(monolayer, expected_material_config, atol=1e-6)
+    assert_interfaces_almost_equal(monolayer, expected_material_config)
