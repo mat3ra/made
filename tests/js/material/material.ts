@@ -32,14 +32,14 @@ describe("Material", () => {
     });
 
     describe("toJSON variants", () => {
-        const material = new Material(Silicon);
+        const material = new Material(Graphene);
 
         it("toJSONPure omits hash and basis.atomic_properties", () => {
             const json = material.toJSONPure();
             expect(json).to.not.have.property("hash");
             expect(json).to.not.have.property("scaledHash");
             expect(json.basis).to.not.have.property("atomic_properties");
-            expect(json.name).to.equal(Silicon.name);
+            expect(json.name).to.equal(Graphene.name);
         });
 
         it("toJSONEnhanced includes basis.atomic_properties and omits hash", () => {
