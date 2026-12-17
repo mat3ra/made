@@ -60,13 +60,15 @@ export class BasisWithAtomicProperties extends Basis<BasisWithAtomicPropertiesCo
         return this.atomicProperties.getByName(ProtoPropertyEnum.atomic_labels);
     }
 
+    /**
+     * An atomic-properties list with no entries is written as absent, the same as never set.
+     */
     override toJSON(
         exclude: (keyof BasisWithAtomicPropertiesConfig)[] = ["cell"],
     ): BasisWithAtomicPropertiesConfig {
-        return {
-            ...super.toJSON(exclude),
-            atomic_properties: this.atomic_properties,
-        };
+        const json = super.toJSON([...exclude, "atomic_properties"]);
+        const atomicProperties = this.atomicProperties.toJSON();
+        return atomicProperties.length ? { ...json, atomic_properties: atomicProperties } : json;
     }
 
     /**

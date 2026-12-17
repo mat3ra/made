@@ -1,5 +1,6 @@
+import json
 import math
-from typing import List, Optional
+from typing import Iterable, List, Optional
 
 import numpy as np
 from mat3ra.code.constants import HASH_TOLERANCE, Tolerance
@@ -10,13 +11,15 @@ from mat3ra.esse.models.properties_directory.structural.lattice import (
     LatticeUnitsSchema,
 )
 from mat3ra.utils.mixins import RoundNumericValuesMixin
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 from .cell import Cell
 from .cell.conventional_cell import PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS
 from .cell.primitive_cell import PRIMITIVE_CELLS
+from .data_helper import DATA_DIR
 
 COORDINATE_TOLERANCE = 6
+PRECISION = json.loads((DATA_DIR / "constants.json").read_text())["precision"]
 
 
 def cell_distances(vectors: np.ndarray) -> np.ndarray:
@@ -25,6 +28,28 @@ def cell_distances(vectors: np.ndarray) -> np.ndarray:
     """
     first, second, third = vectors
     return np.linalg.norm([first, second, third, first - second, first - third, second - third], axis=1)
+
+
+def round_close_numbers_together(values: dict, keys: Iterable[str], decimal_places: int) -> None:
+    """
+    Rounds the given keys in place; numbers less than two last digits apart (each from the previous one, in ascending
+    order) get one mean, rounded once, so equal numbers never land one digit apart.
+    """
+    # The margin keeps numbers exactly two last digits apart separate, which floats compute as 1.99999999.
+    bound = PRECISION["latticeRoundTogetherLastDigits"] - PRECISION["latticeRoundTogetherFloatMargin"]
+    keys = sorted((key for key in keys if key in values), key=lambda key: values[key])
+    groups = []
+    for key in keys:
+        if groups and (values[key] - values[groups[-1][-1]]) * 10**decimal_places < bound:
+            groups[-1].append(key)
+        else:
+            groups.append([key])
+    for group in groups:
+        mean = RoundNumericValuesMixin.round_array_or_number(
+            sum(values[key] for key in group) / len(group), decimal_places
+        )
+        for key in group:
+            values[key] = mean
 
 
 class LatticeVectors(Cell):
@@ -55,6 +80,13 @@ class Lattice(RoundNumericValuesMixin, LatticeSchemaVectorless, InMemoryEntityPy
     alpha: float = 90.0
     beta: float = alpha
     gamma: float = alpha
+
+    @model_validator(mode="before")
+    def round_lengths_and_angles(cls, values):
+        values = dict(values)
+        round_close_numbers_together(values, ("a", "b", "c"), PRECISION["latticeLengths"])
+        round_close_numbers_together(values, ("alpha", "beta", "gamma"), PRECISION["latticeAngles"])
+        return values
 
     @property
     def vectors(self) -> LatticeVectors:

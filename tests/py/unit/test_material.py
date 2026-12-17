@@ -275,6 +275,22 @@ def test_atomic_properties_from_list_of_dicts(properties, properties_after_set):
     assert atomic_properties.to_dict() == properties_after_set
 
 
+@pytest.mark.parametrize(
+    "material_config, atom_ids_to_remove, expected_atomic_properties",
+    [
+        (BULK_Si_PRIMITIVE, [], None),
+        (BULK_FeSe_WITH_LABELS, [], BULK_FeSe_WITH_LABELS["basis"]["atomic_properties"]),
+        (BULK_FeSe_WITH_LABELS, [0, 1], None),
+    ],
+)
+def test_basis_atomic_properties_to_dict(material_config, atom_ids_to_remove, expected_atomic_properties):
+    material = Material.create(material_config)
+    material.basis.filter_atoms_by_ids(atom_ids_to_remove, invert=True)
+    material_dict = material.to_dict()
+    assert material_dict["basis"].get("atomic_properties") == expected_atomic_properties
+    assert Material.create(material_dict).to_dict() == material_dict
+
+
 @pytest.mark.parametrize("fixture_file", ["si-standata.json", "Graphene.json"])
 def test_calculate_hash(fixture_file):
     fixture = load_fixture(fixture_file)

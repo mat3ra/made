@@ -14,7 +14,7 @@ from mat3ra.made.basis.atomic_properties import AtomicProperties
 from mat3ra.made.basis.coordinates import Coordinates
 from mat3ra.made.cell import Cell
 from mat3ra.utils.rounding import round_custom
-from pydantic import Field
+from pydantic import Field, field_serializer
 from scipy.spatial import cKDTree
 
 
@@ -41,7 +41,7 @@ class Basis(BasisWithAtomicPropertiesSchema, InMemoryEntityPydantic):
     elements: ArrayWithIds
     coordinates: Coordinates
     cell: Cell = Field(Cell(), exclude=True)
-    atomic_properties: AtomicProperties = Field(default_factory=AtomicProperties)
+    atomic_properties: Optional[AtomicProperties] = None
     DEFAULT_COORDINATE_PROXIMITY_TOLERANCE: float = Field(
         0.1, exclude=True
     )  # Angstroms, used for checking overlapping coordinates
@@ -61,6 +61,17 @@ class Basis(BasisWithAtomicPropertiesSchema, InMemoryEntityPydantic):
         kwargs = self.__convert_kwargs__(**kwargs)
         super().__init__(*args, **kwargs)
 
+    @field_serializer("atomic_properties", when_used="unless-none")
+    def serialize_atomic_properties(self, atomic_properties: AtomicProperties) -> Optional[List[Dict[str, Any]]]:
+        """An atomic-properties list with no entries is written as absent, the same as never set."""
+        return atomic_properties.to_dict() or None
+
+    def get_or_create_atomic_properties(self) -> AtomicProperties:
+        """Returns the basis' atomic properties, created empty on first use."""
+        if self.atomic_properties is None:
+            self.atomic_properties = AtomicProperties()
+        return self.atomic_properties
+
     @property
     def coordinates_as_kdtree(self):
         return cKDTree(np.array(self.coordinates.values))
@@ -74,11 +85,11 @@ class Basis(BasisWithAtomicPropertiesSchema, InMemoryEntityPydantic):
 
     @property
     def constraints(self) -> ArrayWithIds:
-        return self.atomic_properties.get_by_name(ProtoPropertyEnum.atomic_constraints)
+        return self.get_or_create_atomic_properties().get_by_name(ProtoPropertyEnum.atomic_constraints)
 
     @property
     def labels(self) -> ArrayWithIds:
-        return self.atomic_properties.get_by_name(ProtoPropertyEnum.atomic_labels)
+        return self.get_or_create_atomic_properties().get_by_name(ProtoPropertyEnum.atomic_labels)
 
     @property
     def atomic_labels_array(self) -> List[Optional[int]]:
@@ -88,7 +99,7 @@ class Basis(BasisWithAtomicPropertiesSchema, InMemoryEntityPydantic):
     @property
     def arrays_with_ids(self) -> List[ArrayWithIds]:
         """The basis' arrays keyed by atom id."""
-        return [self.elements, self.coordinates, *(item.values for item in self.atomic_properties.root)]
+        return [self.elements, self.coordinates, *(item.values for item in self.get_or_create_atomic_properties().root)]
 
     @classmethod
     def from_dict(
@@ -237,13 +248,15 @@ class Basis(BasisWithAtomicPropertiesSchema, InMemoryEntityPydantic):
         num_atoms = len(self.elements.values)
 
         if labels is None or len(labels) == 0:
-            self.atomic_properties.set_by_name(ProtoPropertyEnum.atomic_labels, ArrayWithIds.from_values([]))
+            self.get_or_create_atomic_properties().set_by_name(
+                ProtoPropertyEnum.atomic_labels, ArrayWithIds.from_values([])
+            )
             return
 
         if len(labels) != num_atoms:
             raise ValueError(f"Number of labels ({len(labels)}) must match number of atoms ({num_atoms})")
 
-        self.atomic_properties.set_by_name(
+        self.get_or_create_atomic_properties().set_by_name(
             ProtoPropertyEnum.atomic_labels,
             ArrayWithIds(values=list(labels), ids=list(self.elements.ids)),
         )

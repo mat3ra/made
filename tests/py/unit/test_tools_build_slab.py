@@ -38,6 +38,7 @@ from unit.fixtures.slab import (
     SI_CONVENTIONAL_SLAB_001,
     SI_PRIMITIVE_SLAB_001,
     SLAB_SI_CONVENTIONAL_001_NO_VACUUM,
+    SLAB_Si_PRIMITIVE_111_TERMINATION_Si_BOTTOM,
     SLAB_SrTiO3_011_TERMINATION_O2,
     SLAB_SrTiO3_011_TERMINATION_O2_BOTTOM,
     SLAB_SrTiO3_011_TERMINATION_SrTiO,
@@ -53,6 +54,7 @@ PARAMS_SI_PRIMITIVE_SLAB_001: Final = (
     BULK_Si_PRIMITIVE,
     (0, 0, 1),
     "Si",
+    None,
     2,
     5.0,
     [[1, 0], [0, 1]],
@@ -103,6 +105,16 @@ PARAMS_BUILD_SLAB_CONVENTIONAL_SrTiO_O2_BOTTOM: Final = (
     None,
     "O2",
     2,
+    5.0,
+    [[1, 0], [0, 1]],
+)
+
+PARAMS_BUILD_SLAB_PRIMITIVE_111_Si_BOTTOM: Final = (
+    BULK_Si_PRIMITIVE,
+    (1, 1, 1),
+    None,
+    "Si",
+    1,
     5.0,
     [[1, 0], [0, 1]],
 )
@@ -167,16 +179,18 @@ def get_slab_with_builder(
 
 
 @pytest.mark.parametrize(
-    "material_config, miller_indices, termination_formula, number_of_layers,"
+    "material_config, miller_indices, termination_top_formula, termination_bottom_formula, number_of_layers,"
     + " vacuum, xy_supercell_matrix, expected_slab_config",
     [
         (*PARAMS_SI_PRIMITIVE_SLAB_001, SI_PRIMITIVE_SLAB_001),
+        (*PARAMS_BUILD_SLAB_PRIMITIVE_111_Si_BOTTOM, SLAB_Si_PRIMITIVE_111_TERMINATION_Si_BOTTOM),
     ],
 )
 def test_build_slab_primitive(
     material_config,
     miller_indices,
-    termination_formula,
+    termination_top_formula,
+    termination_bottom_formula,
     number_of_layers,
     vacuum,
     xy_supercell_matrix,
@@ -184,7 +198,13 @@ def test_build_slab_primitive(
 ):
     material = MaterialWithBuildMetadata.create(material_config)
     slab = get_slab_with_builder(
-        material, miller_indices, termination_formula, None, number_of_layers, vacuum, xy_supercell_matrix
+        material,
+        miller_indices,
+        termination_top_formula,
+        termination_bottom_formula,
+        number_of_layers,
+        vacuum,
+        xy_supercell_matrix,
     )
     slab.metadata.build = []  # Remove build metadata for comparison
     expected_slab_config.get("metadata", {}).pop("build", None)  # Remove build metadata for comparison
