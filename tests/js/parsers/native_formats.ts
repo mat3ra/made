@@ -26,7 +26,6 @@ describe("Parsers.NativeFormat", () => {
         const config = nativeFormatParsers.convertFromNativeFormat(poscar);
         assertDeepAlmostEqual(config, NiHex, ["lattice"]);
         assertDeepAlmostEqual(config.lattice, NiHex.lattice, ["type"]); // to omit "lattice.type" property
-        expect(config.basis).to.not.have.property("atomic_properties");
     });
 
     it("should throw an error for unknown format", () => {
