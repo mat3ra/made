@@ -26,7 +26,6 @@ from .utils import (
     extract_constraints_from_ase_atoms,
     extract_labels_from_pymatgen_structure,
     extract_metadata_from_pymatgen_structure,
-    extract_tags_from_ase_atoms,
 )
 
 
@@ -58,13 +57,19 @@ def to_pymatgen(material_or_material_data: Union[Material, Dict[str, Any]]) -> P
     basis = Basis(**material_data["basis"])
     elements = basis.elements.values
     coordinates = basis.coordinates.values
-    labels = []
+    site_properties = None
     if basis.labels.values:
         labels_in_atom_order = basis.labels.to_padded_array_of_values(basis.elements.ids, UNLABELED_ATOM_LABEL)
-        labels = [str(label) for label in labels_in_atom_order]
+        site_properties = {"tags": labels_in_atom_order}
     coords_are_cartesian = basis.is_in_cartesian_units
 
-    return PymatgenStructure(lattice, elements, coordinates, coords_are_cartesian=coords_are_cartesian, labels=labels)
+    return PymatgenStructure(
+        lattice,
+        elements,
+        coordinates,
+        coords_are_cartesian=coords_are_cartesian,
+        site_properties=site_properties,
+    )
 
 
 def from_pymatgen(structure: Union[PymatgenStructure, PymatgenInterface]) -> Dict[str, Any]:
@@ -192,8 +197,6 @@ def to_ase(material_or_material_data: Union[Material, Dict[str, Any]]) -> ASEAto
     atoms = PymatgenAseAtomsAdaptor.get_atoms(structure)
 
     basis = Basis(**material_config["basis"])
-    if basis.labels.values:
-        atoms.set_tags(basis.labels.to_padded_array_of_values(basis.elements.ids, UNLABELED_ATOM_LABEL))
     constraints = basis.constraints
     if constraints.values:
         atoms.set_constraint(
@@ -227,7 +230,6 @@ def from_ase(ase_atoms: ASEAtoms) -> Dict[str, Any]:
         ase_atoms.set_cell(lattice_vectors)
         ase_atoms.center()
 
-    # TODO: check that atomic labels/tags are properly handled
     structure = PymatgenAseAtomsAdaptor.get_structure(ase_atoms)
 
     material = from_pymatgen(structure)
@@ -235,11 +237,10 @@ def from_ase(ase_atoms: ASEAtoms) -> Dict[str, Any]:
     if is_molecule:
         material["lattice"]["type"] = "CUB"
 
-    ase_tags = extract_tags_from_ase_atoms(ase_atoms)
     is_free_by_atom = extract_constraints_from_ase_atoms(ase_atoms)
     material["basis"]["atomic_properties"] = AtomicProperties.from_list_of_dicts(
         [
-            {"name": ProtoPropertyEnum.atomic_labels.value, "values": ase_tags},
+            *material["basis"]["atomic_properties"],
             {
                 "name": ProtoPropertyEnum.atomic_constraints.value,
                 "values": map_array_to_array_with_id_value(is_free_by_atom, remove_none=True),

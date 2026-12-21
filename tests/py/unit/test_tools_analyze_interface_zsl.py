@@ -146,7 +146,7 @@ def test_zsl_interface_analyzer(substrate, film, zsl_params, expected_matches_mi
                 vacuum=0.0,
             ),
             {"max_area": 90.0, "max_area_ratio_tol": 0.1, "max_length_tol": 0.1, "max_angle_tol": 0.1},
-            {OSPlatform.DARWIN: 27, OSPlatform.OTHER: 27},
+            27,
             {
                 OSPlatform.DARWIN: {"strain_percentage": 0.474, "match_id": 0},
                 OSPlatform.OTHER: {"strain_percentage": 25.629, "match_id": 0},
