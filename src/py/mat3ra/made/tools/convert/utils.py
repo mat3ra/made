@@ -1,9 +1,9 @@
 import json
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 from mat3ra.made.data_helper import DATA_DIR
-from mat3ra.made.utils import get_center_of_coordinates, map_array_to_array_with_id_value
+from mat3ra.made.utils import get_center_of_coordinates
 from mat3ra.utils.object import NumpyNDArrayRoundEncoder
 from scipy.spatial.distance import pdist
 
@@ -17,7 +17,7 @@ with open(_CONSTANTS_FILE) as _f:
 DEFAULT_NON_PERIODIC_MIN_LATTICE_SIZE = _CONSTANTS["molecule"]["nonPeriodicMinimumLatticeSize"]
 DIATOMIC_LATTICE_PADDING_FACTOR = _CONSTANTS["molecule"]["diatomicLatticePaddingFactor"]
 MOLECULAR_LATTICE_PADDING_FACTOR = _CONSTANTS["molecule"]["molecularLatticePaddingFactor"]
-# Label of an atom without a label, in ASE tags and pymatgen site labels (0 is a real label)
+# Label of an atom without a label, in ASE tags and pymatgen `tags` site property (0 is a real label)
 UNLABELED_ATOM_LABEL = -1
 
 
@@ -45,16 +45,15 @@ def _get_non_periodic_lattice_size(
 
 def extract_labels_from_pymatgen_structure(structure: PymatgenStructure) -> List[Optional[int]]:
     """
-    Reads the interface part labels of an interface, otherwise the integer site labels written by `to_pymatgen`.
-    A site labelled `str(UNLABELED_ATOM_LABEL)`, a site with pymatgen's default label (its species) and a site with any
-    other non-integer label, such as CIF's "Fe1", get None (no label).
+    Reads the interface part labels of an interface, otherwise the integer `tags` site property written by
+    `to_pymatgen` (matching `AseAtomsAdaptor`). Sites without a tag or tagged `UNLABELED_ATOM_LABEL` get None.
     """
     if isinstance(structure, PymatgenInterface):
         return list(map(lambda s: INTERFACE_LABELS_MAP[s.properties["interface_label"]], structure.sites))
-    return [
-        int(site.label) if site.label.removeprefix("-").isdigit() and site.label != str(UNLABELED_ATOM_LABEL) else None
-        for site in structure.sites
-    ]
+    tags = structure.site_properties.get("tags")
+    if tags is None:
+        return []
+    return [None if tag is None or int(tag) == UNLABELED_ATOM_LABEL else int(tag) for tag in tags]
 
 
 def extract_constraints_from_ase_atoms(ase_atoms: ASEAtoms) -> List[Optional[List[bool]]]:
@@ -81,16 +80,6 @@ def extract_metadata_from_pymatgen_structure(structure: PymatgenStructure) -> Di
         metadata["interface_properties"] = json.loads(json.dumps(interface_props, cls=NumpyNDArrayRoundEncoder))
 
     return metadata
-
-
-def extract_tags_from_ase_atoms(atoms: ASEAtoms) -> List[Union[str, int]]:
-    result = []
-    if "tags" in atoms.arrays:
-        int_tags = [
-            None if tag == UNLABELED_ATOM_LABEL else int(tag) for tag in atoms.arrays["tags"] if tag is not None
-        ]
-        result = map_array_to_array_with_id_value(int_tags, remove_none=True)
-    return result
 
 
 def calculate_padded_cell_simple_cubic(

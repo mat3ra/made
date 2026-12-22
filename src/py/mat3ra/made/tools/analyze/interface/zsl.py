@@ -43,6 +43,7 @@ class ZSLInterfaceAnalyzer(InterfaceAnalyzer):
 
     math_precision: ClassVar[float] = 1e-4
     mirror_multiplier_tolerance: ClassVar[float] = 1e-3
+    strain_bucket_size: ClassVar[float] = 1e-3
 
     @classmethod
     def calculate_total_strain_percentage(cls, strain_matrix: list) -> float:
@@ -240,7 +241,7 @@ class ZSLInterfaceAnalyzer(InterfaceAnalyzer):
 
         return strained_configs
 
-    def sort_by_strain_then_area(self, match_holders: List[ZSLMatchHolder], strain_tol=1e-3):
+    def sort_by_strain_then_area(self, match_holders: List[ZSLMatchHolder], strain_tol=strain_bucket_size):
         same_strain_groups = defaultdict(list)
         for m in match_holders:
             strain_key = round(m.total_strain_percentage / strain_tol) * strain_tol

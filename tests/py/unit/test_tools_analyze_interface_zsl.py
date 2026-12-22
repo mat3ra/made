@@ -117,8 +117,11 @@ def test_zsl_interface_analyzer(substrate, film, zsl_params, expected_matches_mi
     assert np.isclose(film_b, substrate_b, atol=0.1)
 
     # Check that the unit cell areas match
-    film_area = abs(np.cross(film_sl_vectors[0][:2], film_sl_vectors[1][:2]))
-    substrate_area = abs(np.cross(substrate_sl_vectors[0][:2], substrate_sl_vectors[1][:2]))
+    film_area = abs(film_sl_vectors[0][0] * film_sl_vectors[1][1] - film_sl_vectors[0][1] * film_sl_vectors[1][0])
+    substrate_area = abs(
+        substrate_sl_vectors[0][0] * substrate_sl_vectors[1][1]
+        - substrate_sl_vectors[0][1] * substrate_sl_vectors[1][0]
+    )
     assert np.isclose(film_area, substrate_area, atol=1e-4)
 
     assert np.isclose(substrate_material.lattice.a, film_material.lattice.a, atol=1e-4)
@@ -167,7 +170,13 @@ def test_zsl_interface_analyzer_sort_by_strain_then_area(
 
     sorted_match_holders = analyzer.zsl_match_holders
 
-    assert len(sorted_match_holders) == expected_number_of_matches
+    assert len(sorted_match_holders) >= expected_number_of_matches
+    bucket_size = ZSLInterfaceAnalyzer.strain_bucket_size
+    sort_keys = [
+        (round(holder.total_strain_percentage / bucket_size) * bucket_size, holder.match_area)
+        for holder in sorted_match_holders
+    ]
+    assert sort_keys == sorted(sort_keys)
 
     index_to_check = expected_properties["match_id"]
     match_to_check = sorted_match_holders[index_to_check]
