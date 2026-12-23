@@ -3,7 +3,9 @@ from typing import List
 import numpy as np
 from mat3ra.code.vector import Vector3D
 from mat3ra.esse.models.core.abstract.matrix_3x3 import Matrix3x3Schema
+from mat3ra.esse.models.core.primitive.axis_3d_names_enum import AxisEnum
 from mat3ra.made.material import Material
+from mat3ra.made.utils import AXIS_TO_INDEX_MAP
 
 from ...build_components.metadata import MaterialWithBuildMetadata
 from ...build_components.operations.core.modifications.perturb import FunctionHolder
@@ -11,6 +13,12 @@ from ...convert import from_ase, to_ase
 from ...modify import translate_by_vector, wrap_to_unit_cell
 from ...third_party import ase_make_supercell
 from ...utils import decorator_convert_supercell_matrix_2x2_to_3x3
+
+# Largest difference of the reflection in crystal coordinates from an integer matrix for which the plane counts as a
+# mirror plane of the lattice. The lattice is stored to about 1e-6 Angstrom, and the difference is about that times the
+# ratio of the longest to the shortest lattice vector, so 1e-4 holds up to a ratio of about 170; Cu (520) repeated 10
+# times along the normal (ratio 54) gives 3.1e-5.
+INTEGER_MATRIX_TOLERANCE = 1e-4
 
 
 def translate(material: Material, vector: Vector3D) -> Material:
@@ -172,3 +180,30 @@ def rotate(material: Material, axis: List[int], angle: float, wrap: bool = True)
     if original_is_in_cartesian_units:
         new_material.to_cartesian()
     return new_material
+
+
+def mirror(material: Material, axis: AxisEnum) -> MaterialWithBuildMetadata:
+    """
+    Reflect the basis across the plane of the two lattice vectors other than axis, in the same cell.
+
+    The reflection is R = I − 2 n nᵀ in Cartesian coordinates, n the unit normal of the plane, and M = L R L⁻¹ in
+    crystal coordinates (f' = f M), L the lattice vectors as rows. The cell maps onto itself when M is an integer
+    matrix, the plane being a mirror plane of the lattice; otherwise a ValueError is raised.
+
+    Args:
+        material (Material): The material to mirror.
+        axis (AxisEnum): The lattice vector not in the mirror plane.
+    Returns:
+        MaterialWithBuildMetadata: The mirrored material.
+    """
+    lattice_vectors = np.array(material.lattice.vector_arrays)
+    normal = np.cross(*np.delete(lattice_vectors, AXIS_TO_INDEX_MAP[axis.value], axis=0))
+    normal /= np.linalg.norm(normal)
+    matrix = lattice_vectors @ (np.eye(3) - 2 * np.outer(normal, normal)) @ np.linalg.inv(lattice_vectors)
+    if not np.allclose(matrix, np.round(matrix), atol=INTEGER_MATRIX_TOLERANCE):
+        raise ValueError(
+            f"The plane of the lattice vectors other than {axis.value} is not a mirror plane of {material.name}."
+        )
+    new_material = material.clone()
+    new_material.basis.transform_by_matrix(np.round(matrix).tolist())
+    return wrap_to_unit_cell(new_material)
