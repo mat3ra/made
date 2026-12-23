@@ -14,6 +14,7 @@ import * as lodash from "lodash";
 import { Cell } from "../cell/cell";
 import { PRIMITIVE_TO_CONVENTIONAL_CELL_MULTIPLIERS } from "../cell/conventional_cell";
 import { getPrimitiveLatticeVectorsFromConfig } from "../cell/primitive_cell";
+import constants from "../data/constants.json";
 import { LATTICE_TYPE_CONFIGS } from "./lattice_types";
 import { UnitCell, UnitCellProps } from "./unit_cell";
 
@@ -34,6 +35,36 @@ function getCellDistances([first, second, third]: Matrix3X3Schema): number[] {
         difference(second, third),
     ].map((vector) => Utils.math.vlen(vector));
 }
+/**
+ * Numbers less than two last digits apart (each from the previous one, in ascending order) get one mean, rounded
+ * once, so equal numbers never land one digit apart.
+ */
+function roundCloseNumbersTogether(numbers: number[], decimalPlaces: number): number[] {
+    // The margin keeps numbers exactly two last digits apart separate, which floats compute as 1.99999999.
+    const { latticeRoundTogetherLastDigits, latticeRoundTogetherFloatMargin } = constants.precision;
+    const bound = latticeRoundTogetherLastDigits - latticeRoundTogetherFloatMargin;
+    const order = numbers
+        .map((_, index) => index)
+        .sort((first, second) => numbers[first] - numbers[second]);
+    const groups: number[][] = [];
+    order.forEach((index) => {
+        const group = groups[groups.length - 1];
+        const isClose =
+            group &&
+            (numbers[index] - numbers[group[group.length - 1]]) * 10 ** decimalPlaces < bound;
+        if (isClose) group.push(index);
+        else groups.push([index]);
+    });
+    const rounded: number[] = [];
+    groups.forEach((group) => {
+        const mean = group.reduce((sum, index) => sum + numbers[index], 0) / group.length;
+        group.forEach((index) => {
+            rounded[index] = Utils.math.roundCustom(mean, decimalPlaces);
+        });
+    });
+    return rounded;
+}
+
 /**
  * Scaling factor used to calculate the new lattice size for non-periodic systems.
  * The scaling factor ensures that a non-periodic structure will have have a lattice greater than the structures size.
@@ -79,8 +110,15 @@ export class Lattice extends InMemoryEntity<LatticeEntitySchema> implements Latt
     units: LatticeSchema["units"];
 
     constructor(config: LatticeSchema = Lattice.defaultConfig) {
-        super(config);
-        const { a, b, c, alpha, beta, gamma, units, type } = config;
+        const { latticeLengths, latticeAngles } = constants.precision;
+        const [a, b, c] = roundCloseNumbersTogether([config.a, config.b, config.c], latticeLengths);
+        const [alpha, beta, gamma] = roundCloseNumbersTogether(
+            [config.alpha, config.beta, config.gamma],
+            latticeAngles,
+        );
+        const roundedConfig = { ...config, a, b, c, alpha, beta, gamma };
+        super(roundedConfig);
+        const { units, type } = roundedConfig;
         this.a = a;
         this.b = b;
         this.c = c;

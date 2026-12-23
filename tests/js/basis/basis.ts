@@ -180,7 +180,22 @@ describe("Basis", () => {
         assertDeepAlmostEqual(basis.toJSON(), {
             ...Si2Basis,
             units: "crystal",
-            atomic_properties: [],
+        });
+        expect(basis.toJSON()).to.not.have.property("atomic_properties");
+    });
+
+    [
+        { name: "none", config: Si2Basis, expected: { ...Si2Basis, units: "crystal" } },
+        {
+            name: "a label and a constraint",
+            config: Si2BasisWithLabelAndConstraint,
+            expected: { ...Si2BasisWithLabelAndConstraint, units: "crystal" },
+        },
+    ].forEach(({ name, config, expected }) => {
+        it(`should write the atomic properties it holds and read them back: ${name}`, () => {
+            const json = new BasisWithAtomicProperties(config).toJSON();
+            expect(json).to.deep.equal(expected);
+            expect(new BasisWithAtomicProperties(json).toJSON()).to.deep.equal(expected);
         });
     });
 

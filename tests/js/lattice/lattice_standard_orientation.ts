@@ -6,6 +6,9 @@ import { getPrimitiveLatticeVectorsFromConfig } from "../../../src/js/cell/primi
 import { Lattice } from "../../../src/js/lattice/lattice";
 
 const TOLERANCE = 1e-6;
+const ANGLE_TOLERANCE = 1e-4;
+// conventional parameters are derived through angles stored to 4 decimals
+const CONVENTIONAL_TOLERANCE = 2e-6;
 
 // Conventional parameters per type, generic enough to have no accidental extra symmetry.
 const CONVENTIONAL_PARAMETERS: Record<string, Partial<LatticeSchema>> = {
@@ -51,10 +54,6 @@ function expectClose(actual: number[][], expected: number[][]) {
     );
 }
 
-function metric(vectors: Matrix3X3Schema): number[][] {
-    return Utils.math.multiply(vectors, Utils.math.transpose(vectors)) as unknown as number[][];
-}
-
 describe("Lattice vectors in standard orientation", () => {
     Object.keys(CONVENTIONAL_PARAMETERS).forEach((type) => {
         it(`are the standard primitive cell of ${type}`, () => {
@@ -64,12 +63,16 @@ describe("Lattice vectors in standard orientation", () => {
 
         it(`are a rotation of the generic ${type} vectors`, () => {
             const lattice = latticeFromParameters(type);
-            const generic = lattice.vectorArrays;
             const standard = lattice.vectorArraysInStandardOrientation;
-            expectClose(metric(standard), metric(generic));
-            expect(Utils.math.det(standard) as number).to.be.closeTo(
-                Utils.math.det(generic) as number,
-                TOLERANCE,
+            const { a, b, c, alpha, beta, gamma } = Lattice.fromVectorsArray(standard);
+            expect(a).to.be.closeTo(lattice.a, TOLERANCE);
+            expect(b).to.be.closeTo(lattice.b, TOLERANCE);
+            expect(c).to.be.closeTo(lattice.c, TOLERANCE);
+            expect(alpha).to.be.closeTo(lattice.alpha, ANGLE_TOLERANCE);
+            expect(beta).to.be.closeTo(lattice.beta, ANGLE_TOLERANCE);
+            expect(gamma).to.be.closeTo(lattice.gamma, ANGLE_TOLERANCE);
+            expect(Math.sign(Utils.math.det(standard) as number)).to.equal(
+                Math.sign(Utils.math.det(lattice.vectorArrays) as number),
             );
         });
     });
@@ -89,9 +92,9 @@ describe("Lattice vectors in standard orientation", () => {
 
     it("use the conventional lattice parameters of the type", () => {
         const conventional = latticeFromParameters("ORCC").getConventionalLatticeParameters();
-        expect(conventional.a).to.be.closeTo(3.0, TOLERANCE);
-        expect(conventional.b).to.be.closeTo(3.6, TOLERANCE);
-        expect(conventional.c).to.be.closeTo(4.3, TOLERANCE);
+        expect(conventional.a).to.be.closeTo(3.0, CONVENTIONAL_TOLERANCE);
+        expect(conventional.b).to.be.closeTo(3.6, CONVENTIONAL_TOLERANCE);
+        expect(conventional.c).to.be.closeTo(4.3, CONVENTIONAL_TOLERANCE);
     });
 
     it("leave the generic vectors as they are", () => {

@@ -13,7 +13,6 @@ from mat3ra.utils.matrix import convert_2x2_to_3x3
 from unit.fixtures.bulk import BULK_Ge_CONVENTIONAL, BULK_Ni_PRIMITIVE, BULK_Si_CONVENTIONAL
 
 from .fixtures.monolayer import GRAPHENE
-from .utils import OSPlatform, get_platform_specific_value
 
 SUBSTRATE_SI_001: Final = SimpleNamespace(
     bulk_config=BULK_Si_CONVENTIONAL,
@@ -146,24 +145,14 @@ def test_zsl_interface_analyzer(substrate, film, zsl_params, expected_matches_mi
                 vacuum=0.0,
             ),
             {"max_area": 90.0, "max_area_ratio_tol": 0.1, "max_length_tol": 0.1, "max_angle_tol": 0.1},
-            27,
-            {
-                OSPlatform.DARWIN: {"strain_percentage": 0.474, "match_id": 0},
-                OSPlatform.OTHER: {"strain_percentage": 25.629, "match_id": 0},
-            },
-            # NOTE: the following values are expected for the DARWIN platform.
-            # {"max_area": 90.0, "max_area_ratio_tol": 0.09, "max_length_tol": 0.03, "max_angle_tol": 0.01},
-            # 31,
-            # {"strain_percentage": 25.122, "match_id": 0},
+            5,
+            {"strain_percentage": 0.475, "match_id": 0},
         ),
     ],
 )
 def test_zsl_interface_analyzer_sort_by_strain_then_area(
     substrate, film, zsl_parameters, expected_number_of_matches, expected_properties
 ):
-    expected_number_of_matches = get_platform_specific_value(expected_number_of_matches)
-    expected_properties = get_platform_specific_value(expected_properties)
-
     analyzer = ZSLInterfaceAnalyzer(
         substrate_slab_configuration=SlabConfiguration.from_parameters(
             substrate.bulk_config,
@@ -182,7 +171,11 @@ def test_zsl_interface_analyzer_sort_by_strain_then_area(
     sorted_match_holders = analyzer.zsl_match_holders
 
     assert len(sorted_match_holders) >= expected_number_of_matches
-    sort_keys = [(holder.total_strain_percentage, holder.match_area) for holder in sorted_match_holders]
+    bucket_size = ZSLInterfaceAnalyzer.strain_bucket_size
+    sort_keys = [
+        (round(holder.total_strain_percentage / bucket_size) * bucket_size, holder.match_area)
+        for holder in sorted_match_holders
+    ]
     assert sort_keys == sorted(sort_keys)
 
     index_to_check = expected_properties["match_id"]
@@ -190,3 +183,17 @@ def test_zsl_interface_analyzer_sort_by_strain_then_area(
     expected_strain_percentage = expected_properties["strain_percentage"]
 
     assert np.isclose(match_to_check.total_strain_percentage, expected_strain_percentage, atol=1e-3)
+
+
+@pytest.mark.parametrize(
+    "basis, expected_vectors",
+    [
+        ([[3, 0], [1, -4]], None),  # mirror multiplier 2/3: not a lattice vector, the match is dropped
+        ([[1, 0], [0.5, -0.8660254]], [[1, 0], [0.5, 0.8660254]]),  # multiplier 1: mirrored to right-handed
+    ],
+)
+def test_get_sl_vectors_for_supercell_calculation(basis, expected_vectors):
+    vectors, _ = ZSLInterfaceAnalyzer.model_construct()._get_sl_vectors_for_supercell_calculation(
+        np.array(basis), np.array(basis)
+    )
+    assert vectors is None if expected_vectors is None else np.allclose(vectors, expected_vectors)

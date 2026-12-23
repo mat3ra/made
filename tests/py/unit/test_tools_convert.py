@@ -115,6 +115,7 @@ def test_from_poscar():
     material_data = from_poscar(POSCAR_CONTENT)
     assert material_data["lattice"]["a"] == 3.867
     assert material_data["lattice"]["alpha"] == 60
+    assert "atomic_properties" not in material_data["basis"]
 
 
 @pytest.mark.parametrize(

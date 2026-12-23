@@ -37,6 +37,15 @@ describe("Parsers.POSCAR", () => {
         expect(`${material.getAsPOSCAR()}\n`).to.be.equal(Zr1H23Zr1H1Poscar);
     });
 
+    it("should keep the lattice parameters through a POSCAR round trip", () => {
+        const lattice = { ...Silicon.lattice, a: 3.866975, b: 3.866975, c: 3.866975 };
+        const poscar = parsers.poscar.toPoscar({ ...Silicon, lattice });
+        const { a, b, c, alpha, beta, gamma } = parsers.poscar.fromPoscar(poscar).lattice;
+        expect([a, b, c, alpha, beta, gamma]).to.be.deep.equal([
+            3.866975, 3.866975, 3.866975, 60, 60, 60,
+        ]);
+    });
+
     it("should return the number of atoms for a molecule in a poscar file", () => {
         expect(atomsCount(H2OPoscar)).to.be.equal(3);
     });
@@ -62,8 +71,8 @@ Ge     0.250000    0.250000    0.250000 1 1 1
 `;
         const poscarConstraints = `Silicon FCC
 1.0
-   3.348920000\t   0.000000000\t   1.933500000
-   1.116307000\t   3.157392000\t   1.933500000
+   3.348920236\t   0.000000000\t   1.933500000
+   1.116306745\t   3.157392278\t   1.933500000
    0.000000000\t   0.000000000\t   3.867000000
 Si Ge
 1 1
