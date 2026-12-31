@@ -1,5 +1,3 @@
-// @ts-ignore
-import { getElectronegativity, getElementAtomicRadius } from "@exabyte-io/periodic-table.js";
 import { ArrayWithIds } from "@mat3ra/code";
 import { InMemoryEntity } from "@mat3ra/code/dist/js/entity";
 import {
@@ -8,6 +6,8 @@ import {
     Coordinate3DSchema,
     Vector3DSchema,
 } from "@mat3ra/esse/dist/js/types";
+// @ts-ignore
+import { getElectronegativity, getElementAtomicRadius } from "@mat3ra/periodic-table";
 import { Utils } from "@mat3ra/utils";
 import { chain, toPairs, uniq, values } from "lodash";
 

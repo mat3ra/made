@@ -76,7 +76,7 @@
         "typescript": "^5.9.3"
     },
     "dependencies": {
-        "@exabyte-io/periodic-table.js": "^2023.12.23-3",
+        "@mat3ra/periodic-table": "2025.1.18-1",
         "@types/lodash": "^4.17.28",
         "crypto-js": "^4.2.0",
         "lodash": "^4.18.*",
