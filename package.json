@@ -76,7 +76,7 @@
         "typescript": "^5.9.3"
     },
     "dependencies": {
-        "@mat3ra/periodic-table": "2025.1.18-1",
+        "@mat3ra/periodic-table": "https://github.com/mat3ra/periodic-table/releases/download/wip-fe421b4/periodic-table.tgz",
         "@types/lodash": "^4.17.28",
         "crypto-js": "^4.2.0",
         "lodash": "^4.18.*",

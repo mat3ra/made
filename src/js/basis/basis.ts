@@ -6,7 +6,6 @@ import {
     Coordinate3DSchema,
     Vector3DSchema,
 } from "@mat3ra/esse/dist/js/types";
-// @ts-ignore
 import { getElectronegativity, getElementAtomicRadius } from "@mat3ra/periodic-table";
 import { Utils } from "@mat3ra/utils";
 import { chain, toPairs, uniq, values } from "lodash";
@@ -517,7 +516,7 @@ export class Basis<S extends BasisConfig = BasisConfig> extends InMemoryEntity<B
         defaultMinimumLatticeSize = defaultNonPeriodicMinimumLatticeSize,
     ): number {
         if (this._elements.values.length === 1) {
-            const elementSymbol = this._elements.getElementValueByIndex(0);
+            const elementSymbol = this._elements.getElementValueByIndex(0) as string;
             const atomicRadius = getElementAtomicRadius(elementSymbol);
             return Math.max(defaultMinimumLatticeSize, atomicRadius);
         }
