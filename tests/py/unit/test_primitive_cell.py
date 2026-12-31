@@ -1,6 +1,6 @@
 import math
-import pytest
 
+import pytest
 from mat3ra.made.cell.primitive_cell import get_primitive_lattice_vectors_from_config
 from mat3ra.made.lattice import Lattice, LatticeTypeEnum
 from unit.utils import assert_two_entities_deep_almost_equal
@@ -83,6 +83,7 @@ def test_primitive_lattice_generators(l_type, kwargs, expected):
 
 def test_fallback_to_tri_when_type_is_none():
     """Tests default fallback to 'TRI' when lattice_config.type is None."""
+
     # Use a simple dummy class to bypass Pydantic's strict validation
     # and simulate a malformed or incomplete Lattice config.
     class MockLattice:
@@ -99,6 +100,7 @@ def test_fallback_to_tri_when_type_is_none():
 
 def test_unsupported_lattice_type_raises_value_error():
     """Ensures a ValueError is raised for an unknown lattice type mapping."""
+
     # Using a MagicMock specifically here to force an invalid type value
     # since LatticeTypeEnum won't allow arbitrary strings
     class MockType:

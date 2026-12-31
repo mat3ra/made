@@ -15,9 +15,9 @@ class CrystalLatticeLinesRepeatedBuilder(CrystalLatticeLinesBuilder):
     This is similar to AtomicLayersUniqueRepeatedBuilder but for 1D lines.
     """
 
-    _ConfigurationType: Type[
+    _ConfigurationType: Type[CrystalLatticeLinesUniqueRepeatedConfiguration] = (
         CrystalLatticeLinesUniqueRepeatedConfiguration
-    ] = CrystalLatticeLinesUniqueRepeatedConfiguration
+    )
 
     def _generate(self, configuration: CrystalLatticeLinesUniqueRepeatedConfiguration) -> Material:
         crystal_lattice_lines_material = super()._generate(configuration)

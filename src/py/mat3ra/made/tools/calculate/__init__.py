@@ -1,8 +1,8 @@
 from typing import Optional, Tuple
 
 from ...material import Material
-from ..analyze.other import get_surface_area
 from ..analyze.interface_material import get_interface_bulk_crystal
+from ..analyze.other import get_surface_area
 from ..build.compound_pristine_structures.two_dimensional.interface import get_slab
 from ..build_components.metadata import MaterialWithBuildMetadata
 from ..convert import decorator_convert_material_args_kwargs_to_atoms

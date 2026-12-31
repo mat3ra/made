@@ -55,7 +55,7 @@ def normalize_2x2_matrix(
     matrix: Union[
         List[List[float]],
         SupercellMatrix2DSchema,
-    ]
+    ],
 ) -> Optional[List[List[float]]]:
     """
     Normalize any matrix-like structure to a plain 2x2 list of floats.
